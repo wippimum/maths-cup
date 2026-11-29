@@ -21,6 +21,7 @@
   const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const DEG = Math.PI / 180;
+  const G7 = {};
 
   /* ================================================================ vectors */
   const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
@@ -563,8 +564,8 @@
       nStep({ key: 'v-' + key, prompt: `So ${valueQ} = ?`, answer: value, traps: given != null ? trapsFor(rule, given, value) : {}, hint, why: RS[rule] + '.', resultText: `${valueQ} = ${value}°`, expr: hint.replace(/\.$/, '') }),
     ];
   }
-  function parTriangle() {
-    const kind = pick(['between', 'cut', 'iso', 'bow']);
+  function parTriangle(kinds) {
+    const kind = pick(kinds || ['between', 'cut', 'iso', 'bow']);
     if (kind === 'between') {
       const al = rand(52, 80), be = rand(46, 76), h = 130, yB = 190, gx = 110;
       const D = [gx + h / Math.tan(al * DEG), yB - h], G_ = [gx, yB], H_ = [D[0] + h / Math.tan(be * DEG), yB];
@@ -789,8 +790,8 @@
   }
 
   /* ---- S1. Name it, step by step (the decision tree) ---- */
-  function shapeTree() {
-    const type = pick(['square', 'rectangle', 'rhombus', 'parallelogram', 'kite', 'trapezium', 'isotrap', 'righttrap', 'arrowhead', 'kite', 'parallelogram']);
+  function shapeTree(noArrowhead) {
+    const type = pick(['square', 'rectangle', 'rhombus', 'parallelogram', 'kite', 'trapezium', 'isotrap', 'righttrap', 'kite', 'parallelogram'].concat(noArrowhead ? [] : ['arrowhead']));
     const P = onScreen(type, pick([0, 0, 0, 90]));
     const f = facts(P), nm = nameOf(type);
     const steps = [oStep({ key: 'par', prompt: 'Count the pairs of parallel sides (sides with matching arrows).', options: ['0', '1', '2'], answer: String(f.parallelPairs),
@@ -892,8 +893,8 @@
       ],
     };
   }
-  function shapeSym() {
-    if (Math.random() < 0.35) return polySym();
+  function shapeSym(quadsOnly) {
+    if (!quadsOnly && Math.random() < 0.35) return polySym();
     const type = pick(['square', 'rectangle', 'rhombus', 'parallelogram', 'kite', 'isotrap', 'trapezium', 'arrowhead', 'righttrap']);
     const P = onScreen(type, 0, 300, 200), f = facts(P);
     const labs = ['a', 'b', 'c', 'd'], cols = ['#1f6fd1', '#d35400', '#7d3cb5', '#0a7d34'];
@@ -980,8 +981,8 @@
     ['A rectangle’s diagonals cross at right angles.', 'Sometimes', 'When the rectangle is a square they do…', '…but in a long thin rectangle they cross at a slant.'],
     ['A kite has a line of symmetry.', 'Always', 'Every kite has one: through its top and bottom corners.', null],
   ];
-  function shapeASN() {
-    const [s, ans, yesEx, noEx] = pick(ASN);
+  function shapeASN(quadsOnly) {
+    const [s, ans, yesEx, noEx] = pick(quadsOnly ? ASN.filter((x) => !/triangle/.test(x[0])) : ASN);
     const subj = s.replace(/\.$/, '');
     const yes = ans !== 'Never', no = ans !== 'Always';
     return {
@@ -1226,9 +1227,10 @@
     ['diagonals that cross at 90°', ['square', 'rhombus', 'kite']], ['rotational symmetry of order 2 or more', ['square', 'rectangle', 'rhombus', 'parallelogram']],
   ];
   const QPOOL = ['square', 'rectangle', 'rhombus', 'parallelogram', 'kite', 'trapezium'];
-  function shapeHave() {
+  function shapeHave(lessonOnly) {
+    const PROPS_ = lessonOnly ? QPROPS.filter((q) => !/diagonals|rotational/.test(q[0])) : QPROPS;
     let a, b;
-    do { a = pick(QPROPS); b = pick(QPROPS); } while (a === b || !b[1].some((x) => a[1].includes(x)) || b[1].filter((x) => a[1].includes(x)).length === a[1].length);
+    do { a = pick(PROPS_); b = pick(PROPS_); } while (a === b || !b[1].some((x) => a[1].includes(x)) || b[1].filter((x) => a[1].includes(x)).length === a[1].length);
     const both = a[1].filter((x) => b[1].includes(x));
     const ch = (key, prompt, expected, pool, last) => chooseStep({ key, prompt, expected, pool, isAnswer: last,
       hint: `${expected.join(', ')}.`, why: 'Test each shape against the property, one at a time. (A square counts as a rectangle and a rhombus too: it has all their properties.)',
@@ -1243,6 +1245,255 @@
     };
   }
 
+
+  /* ================================================================== REVISION: the lesson
+     Built only from the class lesson (exercise book notes of 17 and 19 November, the
+     corresponding / alternate / co-interior card, and the two class worksheets). */
+  const LESSON = {
+    parallelogram: ['Opposite sides are equal', 'Opposite angles are equal', '2 pairs of parallel sides'],
+    rectangle: ['Opposite sides are equal', 'All four angles are 90°', '2 pairs of parallel sides'],
+    square: ['All four sides are equal', 'All four angles are 90°', '2 pairs of parallel sides'],
+    rhombus: ['All four sides are equal', 'Opposite angles are equal', '2 pairs of parallel sides'],
+    trapezium: ['No sides have to be equal', 'No angles have to be equal', 'Exactly 1 pair of parallel sides'],
+    'isosceles trapezium': ['The two sloping sides are equal', 'Angles on the same base are equal', 'Exactly 1 pair of parallel sides'],
+    kite: ['2 pairs of equal sides, side by side', '1 pair of equal angles', 'No pairs of parallel sides'],
+  };
+  G7.LESSON = LESSON;
+  const LTYPE = { parallelogram: 'parallelogram', rectangle: 'rectangle', square: 'square', rhombus: 'rhombus', trapezium: 'trapezium', 'isosceles trapezium': 'isotrap', kite: 'kite' };
+  function lessonQuad() {
+    const names = Object.keys(LESSON), nm = pick(names), f = LESSON[nm];
+    const P = onScreen(LTYPE[nm], pick([0, 0, 90]));
+    const pool = (i) => shuffle([...new Set(names.map((n) => LESSON[n][i]))]);
+    if (Math.random() < 0.5) {
+      const kinds = ['sides', 'angles', 'parallel sides'];
+      const steps = [0, 1, 2].map((i) => oStep({ key: 'f' + i, prompt: `From your notes: what about the ${kinds[i]} of a ${nm}?`, options: pool(i), answer: f[i],
+        wrong: Object.fromEntries(pool(i).filter((o) => o !== f[i]).map((o) => [o, `That one belongs to a different shape. For a ${nm}, your notes say: “${f[i]}”.`])),
+        hint: f[i] + '.', why: `Your notes for the ${nm}: ${f.join('; ')}.`, resultText: f[i], isAnswer: i === 2, longWay: i === 2 ? `${nm}:\n${f.join('\n')}` : undefined }));
+      return { subject: 'y7shape', sig: `lq:${nm}:facts`, given: `This is a${/^[aeiou]/.test(nm) ? 'n' : ''} ${nm}. What do your notes say about it?`, diagram: quadSVG(P).svg, answer: f[2], steps };
+    }
+    const opts = names.slice();
+    return { subject: 'y7shape', sig: `lq:${nm}:name`, given: `Which shape is this? ${f.join('. ')}.`, answer: nm,
+      steps: [
+        oStep({ key: 'par', prompt: `Start with the parallel sides: “${f[2]}”. Which shapes does that leave?`, options: ['parallelogram, rectangle, square, rhombus', 'trapezium, isosceles trapezium', 'kite'],
+          answer: /2 pairs/.test(f[2]) ? 'parallelogram, rectangle, square, rhombus' : /Exactly 1/.test(f[2]) ? 'trapezium, isosceles trapezium' : 'kite',
+          wrong: { 'parallelogram, rectangle, square, rhombus': 'Those four have 2 pairs of parallel sides.', 'trapezium, isosceles trapezium': 'Those two have exactly 1 pair of parallel sides.', kite: 'The kite has no pairs of parallel sides.' },
+          hint: '2 pairs: parallelogram family. Exactly 1: trapeziums. None: kite.', why: 'Sorting by parallel sides first narrows it down fast.', resultText: f[2] }),
+        oStep({ key: 'name', prompt: `Now use the other two facts: “${f[0]}” and “${f[1]}”. Which shape?`, options: opts, answer: nm,
+          wrong: Object.fromEntries(opts.filter((o) => o !== nm).map((o) => [o, `A ${o}: ${LESSON[o].join('; ')}. That doesn't match all three facts.`])),
+          hint: `${f[0]}; ${f[1]}: ${nm}.`, why: `${nm}: ${f.join('; ')}.`, longWay: f.join('\n') + `\nso it is a ${nm}`, resultText: nm, isAnswer: true }),
+      ] };
+  }
+
+  function lessonNotation() {
+    const kind = pick(['parallel', 'length', 'angle', 'angle', 'para-notation', 'order']);
+    if (kind === 'angle') return angNotation();
+    if (kind === 'parallel') {
+      const truths = ['They never meet', 'They are always the same distance apart', 'They are marked with matching arrows'];
+      const lie = pick(['They meet at a right angle', 'They always have the same length', 'They must be horizontal', 'They are marked with tick marks']);
+      return { subject: 'y7ang', sig: `ln:par:${lie}`, given: 'Parallel lines: which statement is NOT true?', answer: lie,
+        steps: [
+          oStep({ key: 'not', prompt: 'Your notes give three facts about parallel lines. Which statement is NOT one of them (and is false)?', options: shuffle([...truths, lie]), answer: lie,
+            wrong: Object.fromEntries(truths.map((t) => [t, `That one is true: it is in your notes. Parallel lines never meet, are always the same distance apart, and are marked with matching arrows.`])),
+            hint: 'Never meet, same distance apart, matching arrows. The other one is false.', why: lie === 'They are marked with tick marks' ? 'Tick marks show equal LENGTHS. Matching arrows show parallel lines.' : 'Parallel lines go in the same direction for ever and never meet.', longWay: truths.join('\n'), resultText: `false: ${lie}`, isAnswer: true }),
+        ] };
+    }
+    if (kind === 'length') {
+      const a = pick(['A', 'P', 'K']), b = String.fromCharCode(a.charCodeAt(0) + 1), cm = rand(3, 12);
+      const K = new Kit(300, 90); K.line([40, 50], [260, 50]); K.text([40, 72], a); K.text([260, 72], b); K.text([150, 34], `${cm} cm`, '#0a7d34');
+      return { subject: 'y7ang', sig: `ln:len:${a}${cm}`, given: `How do we write the length of this line?`, diagram: K.svg(), answer: `${a}${b} = ${cm} cm`,
+        steps: [
+          oStep({ key: 'means', prompt: `What does “${a}${b}” mean?`, options: [`The length of the line from ${a} to ${b}`, `The angle at ${a}`, `${a} is parallel to ${b}`], answer: `The length of the line from ${a} to ${b}`,
+            wrong: { [`The angle at ${a}`]: 'An angle needs THREE letters and the ∠ sign, like ∠ABC.', [`${a} is parallel to ${b}`]: 'Parallel uses the ∥ sign between two LINES, like AB ∥ DC.' }, hint: `Two letters = the line between them.`, why: `In your notes: “${a}${b} means the length of the line from ${a} to ${b}”.`, resultText: `${a}${b} = the line from ${a} to ${b}` }),
+          oStep({ key: 'write', prompt: 'So how do we write its length?', options: [`${a}${b} = ${cm} cm`, `∠${a}${b} = ${cm} cm`, `${a}${b} ∥ ${cm} cm`, `${a} = ${cm} cm`], answer: `${a}${b} = ${cm} cm`,
+            wrong: { [`∠${a}${b} = ${cm} cm`]: '∠ is for angles, not lengths.', [`${a}${b} ∥ ${cm} cm`]: '∥ means “is parallel to”.', [`${a} = ${cm} cm`]: 'A single letter is a corner (a point). A length needs both ends.' }, hint: `${a}${b} = ${cm} cm.`, why: `Your notes: “how we write it: ab = 5cm”.`, longWay: `${a}${b} = ${cm} cm`, resultText: `${a}${b} = ${cm} cm`, isAnswer: true }),
+        ] };
+    }
+    if (kind === 'para-notation') {
+      const K = new Kit(300, 130);
+      K.line([50, 40], [250, 40]); K.line([50, 95], [250, 95]); K.chevron([150, 40], [1, 0], 1); K.chevron([150, 95], [1, 0], 1);
+      K.text([34, 40], 'A'); K.text([266, 40], 'B'); K.text([34, 95], 'D'); K.text([266, 95], 'C');
+      return { subject: 'y7ang', sig: 'ln:pn', given: 'How do we write that these two lines are parallel?', diagram: K.svg(), answer: 'AB ∥ DC',
+        steps: [
+          oStep({ key: 'arrows', prompt: 'How can you tell from the picture that the lines are parallel?', options: ['Matching arrows on both lines', 'They are the same length', 'Both lines are labelled with letters'], answer: 'Matching arrows on both lines',
+            wrong: { 'They are the same length': 'Same length does not make lines parallel. The matching arrows do.', 'Both lines are labelled with letters': 'Letters only name the lines. The arrows show they are parallel.' }, hint: 'Look for the arrow marks.', why: 'Matching arrows show parallel lines on a diagram.', resultText: 'matching arrows' }),
+          oStep({ key: 'write', prompt: 'So we write…', options: ['AB ∥ DC', 'AB = DC', '∠ABDC', 'AB ⊥ DC'], answer: 'AB ∥ DC',
+            wrong: { 'AB = DC': '= means the same LENGTH, not parallel.', '∠ABDC': '∠ is for angles, with exactly three letters.', 'AB ⊥ DC': '⊥ means perpendicular (meeting at 90°). These never meet.' }, hint: '∥ means “is parallel to”.', why: 'Your notes: “Parallel lines AB ∥ DC: AB is parallel to DC. Matching arrows show this on a diagram.”', longWay: 'AB ∥ DC\nAB is parallel to DC', resultText: 'AB ∥ DC', isAnswer: true }),
+        ] };
+    }
+    const good = ['A', 'B', 'C', 'D'], P = [[60, 160], [60, 40], [260, 40], [260, 160]];
+    const K = new Kit(320, 200); K.poly(P);
+    const wrongs = [['A', 'C', 'B', 'D'], ['A', 'B', 'D', 'C'], ['A', 'D', 'B', 'C']];
+    const variant = pick([0, 1, 2]);
+    const shown = Math.random() < 0.5 ? good : wrongs[variant];
+    shown.forEach((l, i) => K.text(add(P[i], [i < 2 ? -14 : 14, i % 3 === 0 ? 12 : -12]), l));
+    const ok_ = shown === good;
+    return { subject: 'y7ang', sig: `ln:order:${shown.join('')}`, given: 'Are the corners of this rectangle labelled correctly?', diagram: K.svg(), answer: ok_ ? 'Yes' : 'No',
+      steps: [
+        oStep({ key: 'rule', prompt: 'How must the corners (vertices) of a shape be labelled?', options: ['Capital letters, going round the shape in order', 'Any letters, in any order', 'Small letters, left to right'], answer: 'Capital letters, going round the shape in order',
+          wrong: { 'Any letters, in any order': 'The order matters: you go round the shape, A, B, C, D.', 'Small letters, left to right': 'Corners use CAPITAL letters, going round in order.' }, hint: 'Capital letters, round the shape in order.', why: 'Your notes: “corners are named with capital letters going around the shape in order”.', resultText: 'capitals, round in order' }),
+        oStep({ key: 'check', prompt: `Walk round the shape: ${shown.join(' → ')}. Is it correct?`, options: ['Yes', 'No'], answer: ok_ ? 'Yes' : 'No',
+          wrong: { Yes: 'Walking round the corners in turn, the letters jump across the shape: not in order.', No: 'Going round the shape corner by corner, the letters are A, B, C, D in order. It is correct.' }, hint: ok_ ? 'A, B, C, D round the shape: correct.' : 'The letters jump across a diagonal: wrong.', why: 'Neighbouring corners get neighbouring letters.', longWay: `going round: ${shown.join(', ')}`, resultText: ok_ ? 'correct' : 'not in order', isAnswer: true }),
+      ] };
+  }
+
+  /* ================================================================== HOMEWORK: like Q7 (letters) */
+  function parLetters() {
+    const th = niceTheta(), letters = { '0TL': 'a', '0TR': 'b', '0BL': 'c', '0BR': 'd', '1TL': 'e', '1TR': 'f', '1BL': 'g', '1BR': 'h' };
+    const rel = pick(['vertical', 'corresponding', 'corresponding', 'alternate', 'alternate', 'cointerior']);
+    const from = pick(KEYS.filter((k) => (rel === 'alternate' || rel === 'cointerior' ? isInside(k) : true)));
+    const to = KEYS.filter((k) => relation(from, k) === rel)[0];
+    const labels = {}; KEYS.forEach((k) => { labels[k] = { t: letters[k], kind: 'letter' }; });
+    const d = parallel({ theta: th, labels, names: ['R', 'S', 'T', 'U'] });
+    const opts = KEYS.filter((k) => k !== from).map((k) => letters[k]);
+    const nameR = { vertical: 'vertically opposite', corresponding: 'corresponding', alternate: 'alternate', cointerior: 'co-interior' }[rel];
+    const rk = REL2[rel];
+    return { subject: 'y7ang', sig: `pl:${from}:${rel}:${th}`, given: `RS is parallel to TU. Which angle is ${nameR} to angle ${letters[from]}?`, diagram: d.svg, answer: letters[to],
+      steps: [
+        shapeStep('shape', rk, `${cap(nameR)} angles make which shape?`, `angle ${letters[from]}`),
+        oStep({ key: 'letter', prompt: `So which angle is ${nameR} to ${letters[from]}?`, options: opts, answer: letters[to],
+          wrong: Object.fromEntries(KEYS.filter((k) => k !== from && k !== to).map((k) => { const r = relation(from, k); return [letters[k], `${letters[from]} and ${letters[k]} are ${r === 'twostep' ? 'not a simple pair' : { vertical: 'vertically opposite', corresponding: 'corresponding', alternate: 'alternate', cointerior: 'co-interior', straight: 'on a straight line' }[r]}. ${cap(nameR)} angles are ${WHERE[rk]}.`]; })),
+          hint: `${letters[to]}: ${WHERE[rk]}.`, why: RS[rk] + '.', longWay: `${letters[from]} and ${letters[to]} are ${nameR}`, resultText: `${nameR} to ${letters[from]}: ${letters[to]}`, isAnswer: true }),
+      ] };
+  }
+
+  /* ================================================================== HOMEWORK: like Q7, Q13 (true / may be true / false) */
+  const TFQ = {
+    rectangle: [['has four right angles', 'True', 'Every corner of a rectangle is 90°.'], ['has one pair of parallel lines', 'False', 'It has TWO pairs of parallel sides.'], ['has four lines of symmetry', 'False', 'Only two: folding corner to corner does not work.'], ['has rotational symmetry of order 2', 'True', 'It fits after a half turn and after a full turn.']],
+    trapezium: [['has one pair of parallel lines', 'True', 'Exactly one pair: that is a trapezium.'], ['has one line of symmetry', 'May be true', 'Only an isosceles trapezium has one.'], ['has rotational symmetry of order 2', 'False', 'That needs two pairs of parallel sides.'], ['has all sides of different lengths', 'May be true', 'Some do; an isosceles one has two equal sides.']],
+    parallelogram: [['has two pairs of parallel sides', 'True', 'That is what a parallelogram is.'], ['has opposite angles equal', 'True', 'In your notes: opposite angles are equal.'], ['has two lines of symmetry', 'False', 'A parallelogram has none.'], ['has four right angles', 'May be true', 'Only when it is a rectangle (a special parallelogram).']],
+    kite: [['has no pairs of parallel sides', 'True', 'In your notes: no pairs of parallel sides.'], ['has exactly one line of symmetry', 'True', 'Down the middle, through the top and bottom corners.'], ['has rotational symmetry of order 2', 'False', 'Turned upside down it looks different: order 1.'], ['has 1 pair of equal angles', 'True', 'In your notes: 1 pair of equal angles.']],
+    rhombus: [['has all four sides equal', 'True', 'In your notes: all four sides are equal.'], ['has diagonals always equal in length', 'False', 'One diagonal is long, one is short (unless it is a square).'], ['has 2 pairs of parallel sides', 'True', 'In your notes: 2 pairs of parallel sides.'], ['has four right angles', 'May be true', 'Only when it is a square.']],
+  };
+  function shapeTF() {
+    const nm = pick(Object.keys(TFQ)), rows = shuffle(TFQ[nm]).slice(0, 3);
+    const P = onScreen(nm === 'trapezium' ? pick(['trapezium', 'isotrap', 'righttrap']) : nm, 0);
+    const three = rows.some((r) => r[1] === 'May be true') || nm === 'trapezium';
+    const opts = three ? ['True', 'May be true', 'False'] : ['True', 'False'];
+    return { subject: 'y7shape', sig: `tf:${nm}:${rows.map((r) => r[0]).join('|')}`, given: `True${three ? ', may be true' : ''} or false? These are about a${/^[aeiou]/.test(nm) ? 'n' : ''} ${nm}.`, diagram: quadSVG(P).svg, answer: rows[2][1],
+      steps: rows.map((r, i) => oStep({ key: 'r' + i, prompt: `“A ${nm} ${r[0]}.”`, options: opts, answer: r[1],
+        wrong: Object.fromEntries(opts.filter((o) => o !== r[1]).map((o) => [o, r[2] + (r[1] === 'May be true' ? ' Some do, some don’t: “may be true”.' : '')])),
+        hint: r[2], why: '“May be true” means it depends WHICH one you draw: true for some, false for others.', resultText: `${r[1]}: ${r[0]}`, isAnswer: i === rows.length - 1, longWay: i === rows.length - 1 ? rows.map((x) => `${x[0]}: ${x[1]}`).join('\n') : undefined })) };
+  }
+
+  /* ================================================================== HOMEWORK: the real sheets, in order
+     Corbettmaths "Angles: Parallel Lines" (16 questions) and "Quadrilaterals" (14), each cut
+     into steps. Two levels per sheet, ten questions each (part 2 overlaps part 1). */
+  const RP = ['corr', 'alt', 'coint', 'vert', 'line', 'tri', 'iso'];
+  const NA = 'Not drawn accurately';
+  function v(key, prompt, answer, rule, given, hint, last, longWay) {
+    return nStep({ key, prompt, answer, traps: rule && given != null ? trapsFor(rule, given, answer) : {}, hint, why: rule ? RS[rule] + '.' : hint, resultText: `${prompt.replace(/ = \?$/, '').replace(/^Work out |^So /, '')} = ${answer}${/x = \?$|^x$/.test(prompt) ? '' : '°'}`.replace('°°', '°'), expr: hint.replace(/\.$/, ''), isAnswer: !!last, longWay });
+  }
+  function rsn(key, rule, prompt) { return reasonStep(key, rule, prompt, RP); }
+  function hq(n, given, svg, steps, answer) { return { subject: 'y7ang', sig: `hwB:${n}`, given: `Homework Q${n}: ${given}`, diagram: svg, answer, steps }; }
+  function sheetB() {
+    const L7 = { '0TL': 'a', '0TR': 'b', '0BL': 'c', '0BR': 'd', '1TL': 'e', '1TR': 'f', '1BL': 'g', '1BR': 'h' };
+    const lab7 = {}; KEYS.forEach((k) => { lab7[k] = { t: L7[k], kind: 'letter' }; });
+    const letterStep = (key, q, from, ans, last) => { const opts = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].filter((l) => l !== from); return oStep({ key, prompt: q, options: opts, answer: ans, wrong: Object.fromEntries(opts.filter((o) => o !== ans).map((o) => [o, 'Vertically opposite: across the X. Corresponding: same position at the other crossing (F). Alternate: between the lines, opposite sides (Z).'])), hint: `${ans}.`, why: 'Use the F, Z and X shapes.', resultText: `${q.replace(/\?$/, '')}: ${ans}`, isAnswer: !!last }); };
+    return [
+      hq(1, 'AB is parallel to CD. Find x and give a reason.', parallel({ theta: 72, labels: { '0TR': { t: 'x', kind: 'unknown' }, '1TR': '72°' }, names: ['A', 'B', 'C', 'D'] }).svg,
+        [shapeStep('s', 'corr', 'x and 72°: which shape?', '72°'), rsn('r', 'corr', 'Give a reason.'), v('x', 'So x = ?', 72, 'corr', 72, 'x = 72.', true, 'x = 72° (corresponding angles are equal)')], '72°'),
+      hq(2, 'AB is parallel to CD. Find y and give a reason.', parallel({ phi: -65, gap: 110, theta: 60, labels: { '0BL': '60°', '1TR': { t: 'y', kind: 'unknown' } }, names: ['C', 'D', 'A', 'B'] }).svg,
+        [shapeStep('s', 'alt', 'y and 60°: which shape?', '60°'), rsn('r', 'alt', 'Give a reason.'), v('y', 'So y = ?', 60, 'alt', 60, 'y = 60.', true, 'y = 60° (alternate angles are equal)')], '60°'),
+      hq(3, 'The arrowed lines are parallel. Find x and give a reason.', parallel({ phi: 90, gap: 120, theta: 111, labels: { '0BR': { t: 'x', kind: 'unknown' }, '1TR': '111°' } }).svg,
+        [shapeStep('s', 'coint', 'x and 111°: which shape?', '111°'), rsn('r', 'coint', 'Give a reason.'), v('x', 'So x = 180 − 111 = ?', 69, 'coint', 111, '180 − 111 = 69.', true, 'x = 180 − 111 = 69° (co-interior angles add up to 180°)')], '69°'),
+      hq(4, 'KL is parallel to MN. ABC is a straight line. Find x, giving reasons.', parallel({ theta: 121, labels: { '0TR': { t: 'x', kind: 'unknown' }, '1TL': '59°', '1TR': { t: '∠BCN', kind: 'step' } }, ends: ['A', ''], pts: ['B', 'C'], names: ['K', 'L', 'M', 'N'] }).svg,
+        [rsn('r1', 'line', '∠BCN sits next to 59°. Which fact finds it?'), v('bcn', 'So ∠BCN = 180 − 59 = ?', 121, 'line', 59, '180 − 59 = 121.'), rsn('r2', 'corr', 'x and ∠BCN: which fact?'), v('x', 'So x = ?', 121, 'corr', 121, 'x = ∠BCN = 121.', true, '∠BCN = 121° (straight line)\nx = 121° (corresponding)')], '121°'),
+      hq(5, 'AB is parallel to CD. Find x and y, with reasons.', parallel({ phi: -22, gap: 100, theta: 135, labels: { '0BL': '135°', '1TL': { t: 'x', kind: 'unknown' }, '1BR': { t: 'y', kind: 'unknown' } }, ends: ['H', 'G'], pts: ['E', 'F'], names: ['A', 'B', 'C', 'D'], note: NA }).svg,
+        [rsn('r1', 'coint', 'x and 135°: which fact?'), v('x', 'So x = 180 − 135 = ?', 45, 'coint', 135, '180 − 135 = 45.'), rsn('r2', 'vert', 'y and x: which fact?'), v('y', 'So y = ?', 45, 'vert', 45, 'y = x = 45.', true, 'x = 45° (co-interior)\ny = 45° (vertically opposite)')], '45°'),
+      hq(6, 'AB is parallel to CD. Find x and y.', free({ pts: { A: [20, 100], B: [340, 100], C: [20, 220], D: [340, 220], E: [85, 40], F: [110, 100], G: [160, 220], H: [180, 268], J: [262, 40], K: [253, 100], L: [235, 220], M: [228, 262] },
+        lines: [['A', 'B'], ['C', 'D'], ['E', 'H'], ['J', 'M']], arrows: [['A', 'B', 1, 0.8], ['C', 'D', 1, 0.8]],
+        angles: [{ at: 'F', from: 'A', to: 'E', t: '65°' }, { at: 'G', from: 'D', to: 'F', t: 'y', kind: 'unknown' }, { at: 'K', from: 'A', to: 'J', t: '105°' }, { at: 'L', from: 'C', to: 'K', t: 'x', kind: 'unknown' }],
+        labels: { A: [-1, 0], B: [1, 0], C: [-1, 0], D: [1, 0], F: [0.6, -0.8], G: [-0.8, 0.6], K: [0.7, -0.7], L: [0.8, 0.6] }, note: NA }).svg,
+        [rsn('r1', 'corr', 'x and 105°: which fact?'), v('x', 'So x = ?', 105, 'corr', 105, 'x = 105.'), rsn('r2', 'corr', 'Slide the 65° down to G. Which fact allows that?'), v('y', 'y sits next to that 65° on line CD. So y = 180 − 65 = ?', 115, 'line', 65, '180 − 65 = 115.', true, 'x = 105° (corresponding)\ny = 180 − 65 = 115° (corresponding, then straight line)')], 'y = 115°'),
+      hq(7, 'RS is parallel to TU. Name the angles.', parallel({ theta: 62, labels: lab7, names: ['R', 'S', 'T', 'U'] }).svg,
+        [letterStep('a', '(a) Which angle is vertically opposite to g?', 'g', 'f'), letterStep('b', '(b) Which angle is corresponding to a?', 'a', 'e'), letterStep('c', '(c) Which angle is alternate to c?', 'c', 'f'), letterStep('d', '(d) Which angle is corresponding to h?', 'h', 'd'), letterStep('e', '(e) Which angle is alternate to d?', 'd', 'e', true)], 'e'),
+      hq(8, 'AB ∥ CD and QT = QR. Find y, giving reasons.', free({ pts: { P: [400, 150], Q: [378, 197], R: [323, 318], S: [295, 380], A: [235, 197], B: [655, 197], C: [235, 318], D: [665, 318], T: [518, 197] },
+        lines: [['P', 'S'], ['A', 'B'], ['C', 'D'], ['R', 'T']], arrows: [['A', 'B', 1, 0.84], ['C', 'D', 1, 0.82]], ticks: [['Q', 'T', 1], ['Q', 'R', 1]],
+        angles: [{ at: 'R', from: 'C', to: 'Q', t: '154°' }, { at: 'T', from: 'B', to: 'R', t: 'y', kind: 'unknown' }], labels: { Q: [-0.2, -1], T: [0, -1], R: [0.3, 1], A: [-1, 0], B: [1, 0], C: [-1, 0], D: [1, 0] }, note: NA }).svg,
+        [rsn('r1', 'alt', '∠RQT and ∠QRC: which fact?'), v('rqt', 'So ∠RQT = ?', 154, 'alt', 154, '∠RQT = 154.'), v('qtr', 'QT = QR, so triangle QTR is isosceles. ∠QTR = (180 − 154) ÷ 2 = ?', 13, null, null, '26 ÷ 2 = 13.'), rsn('r3', 'line', 'y and ∠QTR: which fact?'), v('y', 'So y = 180 − 13 = ?', 167, 'line', 13, '180 − 13 = 167.', true, '∠RQT = 154° (alternate)\n∠QTR = 13° (isosceles)\ny = 167° (straight line)')], '167°'),
+      hq(9, 'Nigel says CD and EF are parallel. Tim says they are not. Who is right?', free({ pts: { C: [385, 165], D: [345, 335], E: [553, 335], F: [583, 172] }, lines: [['D', 'C'], ['D', 'E'], ['E', 'F']], angles: [{ at: 'D', from: 'C', to: 'E', t: '83°' }, { at: 'E', from: 'D', to: 'F', t: '97°' }], labels: { D: [-0.6, 0.8], E: [0.6, 0.8] }, note: NA }).svg,
+        [shapeStep('s', 'coint', 'If CD ∥ EF, what pair would 83° and 97° be?', '83°'), v('sum', 'Add them: 83 + 97 = ?', 180, null, null, '83 + 97 = 180.'),
+          oStep({ key: 'who', prompt: 'So who is right?', options: ['Nigel: co-interior angles add to 180°, so the lines are parallel', 'Tim: the angles are different, so not parallel'], answer: 'Nigel: co-interior angles add to 180°, so the lines are parallel', wrong: { 'Tim: the angles are different, so not parallel': 'Co-interior angles are supposed to be different: what matters is that they make 180°. They do.' }, hint: '83 + 97 = 180.', why: 'If co-interior angles add up to 180°, the lines are parallel.', longWay: '83 + 97 = 180\nso CD ∥ EF: Nigel is right', resultText: 'Nigel', isAnswer: true })], 'Nigel'),
+      hq(10, 'PQ is parallel to RS. Find x.', free({ pts: { R: [398, 140], Q: [422, 385], P: [187, 238], S: [600, 268], T: intersect([187, 238], [413, 30], [398, 140], [24, 245]) }, hide: ['T'], lines: [['P', 'S'], ['R', 'Q'], ['P', 'Q'], ['R', 'S']], arrows: [['P', 'Q', 1, 0.5], ['R', 'S', 1, 0.5]],
+        angles: [{ at: 'T', from: 'P', to: 'Q', t: '105°' }, { at: 'Q', from: 'P', to: 'R', t: '54°' }, { at: 'S', from: 'R', to: 'P', t: 'x', kind: 'unknown' }], note: NA }).svg,
+        [rsn('r1', 'alt', '∠SRQ and ∠RQP: which fact?'), v('srq', 'So ∠SRQ = ?', 54, 'alt', 54, '∠SRQ = 54.'), rsn('r2', 'vert', 'The angle at the crossing in the top triangle: which fact?'), v('t', 'So it is ?', 105, 'vert', 105, '105.'), v('x', 'x = 180 − 54 − 105 = ?', 21, null, null, '180 − 159 = 21.', true, '∠SRQ = 54° (alternate)\ncrossing angle = 105° (vertically opposite)\nx = 21° (triangle)')], '21°'),
+    ].concat(sheetB2());
+  }
+  function sheetB2() {
+    return [
+      hq(11, 'Triangle CDE is isosceles, CD ∥ FE, ∠CED = 30°. Find x.', free({ pts: { C: [452, 120], D: [645, 180], E: [487, 340], F: [185, 248] }, lines: [['C', 'D'], ['D', 'E'], ['E', 'C'], ['F', 'E']], arrows: [['C', 'D', 1, 0.55], ['F', 'E', 1, 0.45]], ticks: [['C', 'E', 1], ['D', 'E', 1]],
+        angles: [{ at: 'E', from: 'C', to: 'D', t: '30°' }, { at: 'E', from: 'F', to: 'C', t: 'x', kind: 'unknown' }], note: NA }).svg,
+        [v('base', 'The two base angles share 180 − 30 = 150. ∠DCE = 150 ÷ 2 = ?', 75, null, null, '150 ÷ 2 = 75.'), rsn('r', 'alt', 'x and ∠DCE: which fact?'), v('x', 'So x = ?', 75, 'alt', 75, 'x = 75.', true, '∠DCE = 75° (isosceles)\nx = 75° (alternate)')], '75°'),
+      hq(12, 'AB is parallel to CD. Find x. Show your working.', free({ pts: { V: [460, 172], C: [285, 490], D: [690, 490], A: [118, 355], X: intersect([460, 172], [-175, 318], [0, 355], [1, 0]), B: intersect([460, 172], [230, 318], [0, 355], [1, 0]) }, hide: ['V', 'X'], lines: [['V', 'C'], ['V', 'D'], ['C', 'D'], ['A', 'B']], arrows: [['A', 'B', 1, 0.75], ['C', 'D', 1, 0.45]],
+        angles: [{ at: 'V', from: 'C', to: 'D', t: '51°' }, { at: 'X', from: 'A', to: 'V', t: '116°' }, { at: 'D', from: 'C', to: 'V', t: 'x', kind: 'unknown' }], labels: { A: [-1, 0], B: [1, 0], C: [-1, 0.4], D: [1, 0.4] }, note: NA }).svg,
+        [rsn('r1', 'line', 'The angle next to 116° inside the small triangle: which fact?'), v('a', 'So it is 180 − 116 = ?', 64, 'line', 116, '180 − 116 = 64.'), v('b', 'Third angle of the small triangle: 180 − 51 − 64 = ?', 65, null, null, '180 − 115 = 65.'), rsn('r3', 'corr', 'That angle and x: which fact?'), v('x', 'So x = ?', 65, 'corr', 65, 'x = 65.', true, '64° (straight line)\n65° (triangle)\nx = 65° (corresponding)')], '65°'),
+      hq(13, 'CE ∥ FI, ∠EDH = 50°, ∠DGF = 100°. Show triangle DGH is isosceles.', free({ pts: { C: [135, 267], E: [685, 267], D: [333, 267], F: [130, 425], I: [690, 425], G: [265, 425], H: [430, 425] }, lines: [['C', 'E'], ['F', 'I'], ['D', 'G'], ['D', 'H']], arrows: [['C', 'E', 1, 0.86], ['F', 'I', 1, 0.86]],
+        angles: [{ at: 'D', from: 'E', to: 'H', t: '50°' }, { at: 'G', from: 'F', to: 'D', t: '100°' }], labels: { C: [-1, 0], E: [1, 0], F: [-1, 0], I: [1, 0], D: [0, -1], G: [0, 1], H: [0, 1] } }).svg,
+        [v('dgh', '∠DGH = 180 − 100 = ?', 80, 'line', 100, '180 − 100 = 80.'), v('dhg', '∠DHG = ? (alternate to ∠EDH)', 50, 'alt', 50, '∠DHG = 50.'), v('gdh', '∠GDH = 180 − 80 − 50 = ?', 50, null, null, '180 − 130 = 50.'),
+          oStep({ key: 'iso', prompt: 'So why is DGH isosceles?', options: ['Two of its angles are equal (50° and 50°)', 'Its angles add up to 180°', 'It has a 100° angle'], answer: 'Two of its angles are equal (50° and 50°)', wrong: { 'Its angles add up to 180°': 'Every triangle does that. Isosceles needs two EQUAL angles.', 'It has a 100° angle': 'The 100° is outside the triangle.' }, hint: '∠DHG = ∠GDH = 50°.', why: 'A triangle with two equal angles is isosceles.', longWay: '∠DGH = 80°, ∠DHG = 50°, ∠GDH = 50°\ntwo equal angles: isosceles', resultText: 'two equal angles: isosceles', isAnswer: true })], 'isosceles'),
+      hq(14, 'DEF ∥ GHI. Find angle IHP, with a reason for each stage.', free({ pts: { D: [343, 183], E: [462, 258], F: [630, 362], G: [205, 307], H: [252, 337], I: [485, 480], P: [538, 410] }, lines: [['D', 'F'], ['G', 'I'], ['E', 'H'], ['E', 'P'], ['H', 'P']], arrows: [['D', 'F', 1, 0.94], ['G', 'I', 1, 0.94]],
+        angles: [{ at: 'E', from: 'D', to: 'H', t: '58°' }, { at: 'E', from: 'F', to: 'P', t: '30°' }, { at: 'P', from: 'E', to: 'H', t: '37°' }, { at: 'H', from: 'I', to: 'P', t: 'x', kind: 'unknown' }], labels: { E: [0.2, -1], H: [-0.4, 1], P: [0.6, 0.8] }, note: NA }).svg,
+        [v('hep', '∠HEP = 180 − 58 − 30 = ?', 92, null, null, '180 − 88 = 92.'), v('ehp', '∠EHP = 180 − 92 − 37 = ?', 51, null, null, '180 − 129 = 51.'), v('ehg', '∠EHG = 180 − 58 = ? (co-interior with ∠DEH)', 122, 'coint', 58, '180 − 58 = 122.'), v('x', 'x = 180 − 122 − 51 = ?', 7, null, null, '180 − 173 = 7.', true, '∠HEP = 92° (straight line)\n∠EHP = 51° (triangle)\n∠EHG = 122° (co-interior)\nx = 7° (straight line)')], '7°'),
+      hq(15, 'QS ∥ RT, ∠PQS = 46°, ∠RTS : ∠RTU = 7 : 5. Find angle RPU.', free({ pts: { P: [215, 357], Q: [445, 225], R: [567, 158], S: [420, 335], T: [525, 326], U: [628, 316] }, lines: [['P', 'R'], ['P', 'U'], ['Q', 'S'], ['R', 'T']], arrows: [['S', 'Q', 1, 0.6], ['T', 'R', 1, 0.6]],
+        angles: [{ at: 'Q', from: 'P', to: 'S', t: '46°' }, { at: 'P', from: 'R', to: 'U', t: 'x', kind: 'unknown' }], labels: { S: [0, 1], T: [0, 1], U: [1, 0.3] }, note: NA }).svg,
+        [v('part', '∠RTS + ∠RTU = 180 and the ratio has 7 + 5 = 12 parts. One part = 180 ÷ 12 = ?', 15, null, null, '180 ÷ 12 = 15.'), v('rts', '∠RTS = 7 × 15 = ?', 105, null, null, '7 × 15 = 105.'), v('prt', '∠PRT = ? (corresponding to ∠PQS)', 46, 'corr', 46, '∠PRT = 46.'), v('x', 'x = 180 − 46 − 105 = ?', 29, null, null, '180 − 151 = 29.', true, 'one part = 15°, ∠RTS = 105°\n∠PRT = 46° (corresponding)\nx = 29° (triangle PRT)')], '29°'),
+      hq(16, 'AB and CD are parallel. Work out x.', parallel({ phi: -63, gap: 110, theta: 45, labels: { '0TL': '5x + 10°', '1BR': '7x − 40°' }, names: ['C', 'D', 'A', 'B'] }).svg,
+        [oStep({ key: 'eq', prompt: 'The two angles are equal (across the X, then an F). Which equation?', options: ['7x − 40 = 5x + 10', '7x − 40 + 5x + 10 = 180', '7x − 40 + 5x + 10 = 360'], answer: '7x − 40 = 5x + 10', wrong: { '7x − 40 + 5x + 10 = 180': 'They are equal, not adding to 180°.', '7x − 40 + 5x + 10 = 360': '360 is round a point.' }, hint: 'Equal angles: one = the other.', why: 'Vertically opposite, then corresponding: the two angles are equal.', resultText: '7x − 40 = 5x + 10' }),
+          nStep({ key: 'two', prompt: 'Take 5x from both sides, then add 40: 2x = ?', answer: 50, traps: { 30: 'Add the 40 to the 10: 2x = 50.' }, hint: '10 + 40 = 50.', why: 'Get the x terms on one side and the numbers on the other.', resultText: '2x = 50', expr: '10 + 40' }),
+          nStep({ key: 'x', prompt: 'x = 50 ÷ 2 = ?', answer: 25, hint: '50 ÷ 2 = 25.', why: 'Divide by 2.', longWay: '7x − 40 = 5x + 10\n2x = 50\nx = 25 (both angles are 135°)', resultText: 'x = 25', expr: '50 ÷ 2', isAnswer: true })], 'x = 25'),
+    ];
+  }
+  function multiShapes(types) {
+    const K = new Kit(340, 150), labels = ['A', 'B', 'C', 'D'];
+    types.forEach((t, i) => {
+      let p = makeShape(t); const fl = p.map((q) => [q[0], -q[1]]); const f = fitter(fl, 80, 100, 8);
+      const P = fl.map(f).map((q) => [q[0] + 4 + i * 84, q[1] + 10]);
+      K.poly(P); K.text([44 + i * 84, 132], labels[i]);
+    });
+    return K.svg();
+  }
+  function hqA(n, given, svg, steps, answer) { return { subject: 'y7shape', sig: `hwA:${n}`, given: `Homework Q${n}: ${given}`, diagram: svg || undefined, answer, steps }; }
+  const nm5 = ['square', 'rhombus', 'rectangle', 'kite', 'trapezium'];
+  function pickName(key, q, list, ans, last, why) {
+    return oStep({ key, prompt: q, options: list, answer: ans, wrong: Object.fromEntries(list.filter((o) => o !== ans).map((o) => [o, `A ${o} has ${PROPS[o] || 'different properties'}. This is a ${ans}: ${PROPS[ans] || ''}.`])), hint: `${ans}.`, why: why || `${ans}: ${PROPS[ans] || ''}.`, resultText: ans, isAnswer: !!last });
+  }
+  function yn(key, q, ans, why, last, opts) {
+    const o = opts || ['True', 'False'];
+    return oStep({ key, prompt: q, options: o, answer: ans, wrong: Object.fromEntries(o.filter((x) => x !== ans).map((x) => [x, why])), hint: why, why, resultText: `${ans}`, isAnswer: !!last });
+  }
+  function sheetA() {
+    const K1 = new Kit(340, 150);
+    K1.poly([[30, 30], [100, 30], [100, 100], [30, 100]]); K1.poly([[150, 100], [180, 30], [240, 30], [270, 100]]); K1.poly([[310, 22], [335, 40], [310, 112], [285, 40]]);
+    K1.text([65, 128], 'A'); K1.text([210, 128], 'B'); K1.text([310, 132], 'C');
+    const K6 = new Kit(340, 130); K6.poly([[25, 30], [150, 30], [150, 100], [25, 100]]); K6.poly([[200, 100], [240, 30], [330, 30], [290, 100]]); K6.text([88, 118], 'first'); K6.text([265, 118], 'second');
+    const grid = new Kit(300, 260);
+    for (let c = 0; c < 9; c++) grid.line([20 + c * 30, 15], [20 + c * 30, 225], { col: '#c9d6df', w: 1 });
+    for (let r = 0; r < 8; r++) grid.line([20, 15 + r * 30], [260, 15 + r * 30], { col: '#c9d6df', w: 1 });
+    grid.line([50, 45], [50, 165]); grid.text([36, 38], 'C'); grid.text([36, 172], 'D');
+    const PA = onScreen('parallelogram', 0);
+    return [
+      hqA(1, 'The three shapes are a square, rhombus, rectangle, kite or trapezium. Name each.', K1.svg(), [pickName('a', 'Shape A is called a…', nm5, 'square'), pickName('b', 'Shape B is called a…', nm5, 'trapezium'), pickName('c', 'Shape C is called a…', nm5, 'kite', true)], 'kite'),
+      hqA(2, 'A quadrilateral is drawn below.', quadSVG([[160, 20], [205, 75], [160, 195], [115, 75]], { marks: false }).svg, [pickName('n', '(a) Its name?', ['square', 'rhombus', 'kite', 'trapezium', 'parallelogram'], 'kite'), nStep({ key: 'l', prompt: '(b) How many lines of symmetry does it have?', answer: 1, pool: [0, 1, 2, 4], hint: 'One: down the middle, top to bottom.', why: 'A kite has exactly one line of symmetry.', resultText: '1 line of symmetry', expr: 'the vertical fold', isAnswer: true })], '1'),
+      hqA(3, 'Write down the mathematical name of the shape.', quadSVG([[110, 30], [200, 30], [270, 150], [110, 150]], { marks: false, h: 180 }).svg, [nStep({ key: 'p', prompt: 'How many pairs of parallel sides does it have?', answer: 1, pool: [0, 1, 2], hint: 'Top and bottom are parallel; the slanted side is not.', why: 'Exactly 1 pair of parallel sides makes a trapezium.', resultText: '1 pair', expr: 'top and bottom only' }), pickName('n', 'So its name is…', ['rectangle', 'parallelogram', 'trapezium', 'kite'], 'trapezium', true, 'One pair of parallel sides: trapezium (a right-angled one).')], 'trapezium'),
+      hqA(4, 'Which drawing is which?', multiShapes(['rectangle', 'kite', 'parallelogram', 'isotrap']), [oStep({ key: 'k', prompt: '(a) Which one is a kite?', options: ['A', 'B', 'C', 'D'], answer: 'B', wrong: { A: 'A is a rectangle.', C: 'C is a parallelogram.', D: 'D is a trapezium.' }, hint: 'B: two short sides on top, two long below.', why: 'A kite: 2 pairs of equal sides side by side.', resultText: 'kite: B' }), oStep({ key: 'p', prompt: '(b) Which one is a parallelogram?', options: ['A', 'B', 'C', 'D'], answer: 'C', wrong: { A: 'A has right angles: a rectangle.', B: 'B is a kite.', D: 'D has only one pair of parallel sides: a trapezium.' }, hint: 'C: slanted, 2 pairs of parallel sides.', why: 'A parallelogram: 2 pairs of parallel sides, no right angles.', resultText: 'parallelogram: C', isAnswer: true })], 'C'),
+      hqA(5, 'A quadrilateral with two pairs of parallel sides.', quadSVG(PA, { marks: true }).svg, [pickName('n', '(a) Its name?', ['rectangle', 'rhombus', 'parallelogram', 'trapezium', 'kite'], 'parallelogram'), nStep({ key: 'l', prompt: '(b) How many lines of symmetry?', answer: 0, pool: [0, 1, 2, 4], hint: 'None: no fold makes the halves match.', why: 'A parallelogram has no lines of symmetry.', resultText: '0', expr: 'no matching fold' }), pickName('t', '(c) Which of these has exactly two lines of symmetry?', ['rectangle', 'square', 'kite', 'trapezium'], 'rectangle', true, 'A rectangle has 2 (a square has 4, a kite 1).')], 'rectangle'),
+      hqA(6, 'Two quadrilaterals, then a rhombus.', K6.svg(), [pickName('a', 'Name the first.', ['square', 'rectangle', 'rhombus', 'parallelogram'], 'rectangle'), pickName('b', 'Name the second.', ['square', 'rectangle', 'rhombus', 'parallelogram'], 'parallelogram'), oStep({ key: 'r', prompt: 'A rhombus has…', options: ['all four sides equal, opposite angles equal', 'four right angles', 'exactly one pair of parallel sides'], answer: 'all four sides equal, opposite angles equal', wrong: { 'four right angles': 'That is a square or rectangle.', 'exactly one pair of parallel sides': 'That is a trapezium.' }, hint: 'Your notes: all four sides equal, opposite angles equal.', why: 'Rhombus: all four sides equal, opposite angles equal, 2 pairs of parallel sides.', resultText: 'all sides equal', isAnswer: true })], 'rhombus'),
+      hqA(7, 'True or false? About a rectangle.', quadSVG([[100, 30], [260, 30], [260, 130], [100, 130]], { marks: false, h: 160 }).svg, [yn('a', 'A rectangle has four right angles.', 'True', 'Every corner is 90°.'), yn('b', 'A rectangle has one pair of parallel lines.', 'False', 'It has TWO pairs.'), yn('c', 'A rectangle has four lines of symmetry.', 'False', 'Only two.'), yn('d', 'A rectangle has rotational symmetry of order 2.', 'True', 'It fits after a half turn.', true)], 'True'),
+      hqA(8, 'Choose from: kite, rectangle, rhombus, square, parallelogram.', '', [pickName('a', '(a) All four sides the same length. All four angles equal.', ['kite', 'rectangle', 'rhombus', 'square', 'parallelogram'], 'square'), pickName('b', '(b) Two pairs of parallel sides. Opposite angles equal. No lines of symmetry.', ['kite', 'rectangle', 'rhombus', 'square', 'parallelogram'], 'parallelogram'), pickName('c', '(c) All four sides the same length. No right angles.', ['kite', 'rectangle', 'rhombus', 'square', 'parallelogram'], 'rhombus', true)], 'rhombus'),
+      hqA(9, 'Put square, kite and parallelogram in the table (parallel lines × line symmetry).', '', [
+        oStep({ key: 's', prompt: 'Square goes in…', options: ['Two pairs of parallel lines + line symmetry', 'Two pairs of parallel lines + no line symmetry', 'No parallel lines + line symmetry'], answer: 'Two pairs of parallel lines + line symmetry', wrong: { 'Two pairs of parallel lines + no line symmetry': 'A square has 4 lines of symmetry.', 'No parallel lines + line symmetry': 'A square has 2 pairs of parallel sides.' }, hint: '2 pairs of parallel sides, 4 lines of symmetry.', why: 'Square: 2 pairs parallel, symmetrical.', resultText: 'square: parallel + symmetry' }),
+        oStep({ key: 'k', prompt: 'Kite goes in…', options: ['Two pairs of parallel lines + line symmetry', 'No parallel lines + line symmetry', 'No parallel lines + no line symmetry'], answer: 'No parallel lines + line symmetry', wrong: { 'Two pairs of parallel lines + line symmetry': 'A kite has no pairs of parallel sides.', 'No parallel lines + no line symmetry': 'A kite has 1 line of symmetry.' }, hint: 'No parallel sides, 1 line of symmetry.', why: 'Kite: no parallel sides, one mirror line.', resultText: 'kite: no parallel, symmetry' }),
+        oStep({ key: 'p', prompt: 'Parallelogram goes in…', options: ['Two pairs of parallel lines + line symmetry', 'Two pairs of parallel lines + no line symmetry', 'No parallel lines + line symmetry'], answer: 'Two pairs of parallel lines + no line symmetry', wrong: { 'Two pairs of parallel lines + line symmetry': 'A parallelogram has NO lines of symmetry.', 'No parallel lines + line symmetry': 'It has 2 pairs of parallel sides.' }, hint: '2 pairs parallel, no line symmetry.', why: 'Parallelogram: 2 pairs parallel, no mirror lines.', resultText: 'parallelogram: parallel, no symmetry', isAnswer: true })], 'two pairs, no symmetry'),
+      hqA(10, 'Complete the table: pairs of parallel sides, and are the diagonals always equal?', '', [nStep({ key: 'rp', prompt: 'Rhombus: pairs of parallel sides?', answer: 2, pool: [0, 1, 2], hint: '2.', why: 'Rhombus: 2 pairs of parallel sides (your notes).', resultText: 'rhombus: 2', expr: '2 pairs' }), nStep({ key: 'tp', prompt: 'Trapezium: pairs of parallel sides?', answer: 1, pool: [0, 1, 2], hint: '1.', why: 'Trapezium: exactly 1 pair (your notes).', resultText: 'trapezium: 1', expr: 'exactly 1 pair' }), yn('sd', 'Square: diagonals always equal?', 'Yes', 'A square’s diagonals are the same length.', false, ['Yes', 'No']), yn('rd', 'Rhombus: diagonals always equal?', 'No', 'One is long and one is short (unless it is a square).', true, ['Yes', 'No'])], 'No'),
+      hqA(11, 'Which quadrilateral has rotational symmetry of order 2?', '', [pickName('n', 'Choose one:', ['parallelogram', 'square', 'kite', 'trapezium'], 'parallelogram', true, 'A parallelogram fits after a half turn: order 2. A square is order 4, a kite and a trapezium order 1.')], 'parallelogram'),
+      hqA(12, 'James: “two pairs of equal sides means it must be a rectangle or a parallelogram.” Why is he wrong?', '', [oStep({ key: 'k', prompt: 'Which shape proves James wrong?', options: ['a kite', 'a square', 'a trapezium'], answer: 'a kite', wrong: { 'a square': 'A square is a special rectangle, so it does not prove him wrong.', 'a trapezium': 'A trapezium does not have two pairs of equal sides.' }, hint: 'Kite: 2 pairs of equal sides, side by side.', why: 'A kite has 2 pairs of equal sides (side by side) and is not a rectangle or a parallelogram. One counter-example is enough.', longWay: 'a kite: 2 pairs of equal sides, side by side', resultText: 'a kite', isAnswer: true })], 'kite'),
+      hqA(13, 'Maisie draws a trapezium. True, may be true, or false?', quadSVG(onScreen('trapezium', 0), { marks: true }).svg, TFQ.trapezium.map((r, i) => yn('r' + i, `The trapezium ${r[0]}.`, r[1], r[2], i === 3, ['True', 'May be true', 'False'])), 'May be true'),
+      hqA(14, 'Draw CDEF: CD = 4 cm, ∠CDE = 90°, CD is twice DE, CF ∥ DE, CF = 5 cm.', grid.svg(), [nStep({ key: 'de', prompt: 'CD = 4 cm and CD is twice DE. So DE = ? cm', answer: 2, pool: [2, 4, 8, 5], hint: '4 ÷ 2 = 2.', why: 'Twice DE is 4, so DE is half of 4.', resultText: 'DE = 2 cm', expr: '4 ÷ 2' }), oStep({ key: 'dir', prompt: '∠CDE = 90°. Which way does DE go from D?', options: ['Straight across (along a grid line)', 'Straight up', 'Diagonally'], answer: 'Straight across (along a grid line)', wrong: { 'Straight up': 'Up is along CD. 90° to it is across.', Diagonally: 'A diagonal is not at 90° to CD.' }, hint: 'CD goes up and down, so 90° is across.', why: 'Perpendicular to an up-and-down line is across.', resultText: 'DE goes across' }), nStep({ key: 'cf', prompt: 'CF ∥ DE (also across) and CF = 5 cm. How many squares from C is F?', answer: 5, pool: [2, 4, 5, 6], hint: '5 cm = 5 squares.', why: 'Each square is 1 cm.', resultText: 'F is 5 squares across from C', expr: '5 cm' }), pickName('n', 'Join E to F. What shape is CDEF?', ['rectangle', 'trapezium', 'kite', 'parallelogram'], 'trapezium', true, 'CF ∥ DE but CD is not parallel to EF: exactly 1 pair of parallel sides, a (right-angled) trapezium.')], 'trapezium'),
+    ];
+  }
+  function inOrder(list, from) { let i = 0; return () => { const q = list()[from + (i % 10)]; i++; return q; }; }
+  const sheetB1 = inOrder(sheetB, 0), sheetB2gen = inOrder(sheetB, 6), sheetA1 = inOrder(sheetA, 0), sheetA2 = inOrder(sheetA, 4);
+
   /* ---- no steps: the same questions with the scaffolding removed ---- */
   function soloFrom(gens) {
     const U = () => ((root.WAC && root.WAC.unaidedFrom) ? root.WAC : require('./unaided.js'));
@@ -1251,13 +1502,13 @@
       return U().unaidedIsSelfContained(out.steps[0]) ? out : solo();
     };
   }
-  const angSolo = soloFrom([() => parOne(), parChain, parTriangle, angTriangle, parAlgebra]);
-  const shapeSolo = soloFrom([shapeTree, quadAngles, quadSpecial, polySum, polyRegular, polyMissing]);
+  const angSolo = soloFrom([() => parOne(), parChain, () => parTriangle(['between', 'cut', 'bow']), angFacts]);
+  const shapeSolo = soloFrom([() => shapeTree(true), quadSpecial, lessonQuad]);
 
   const api = {
-    angNotation, angFacts, angAlgebra, angTriangle, parSpot, parOne, parChain, parTriangle, parConverse, parAlgebra, angSolo,
+    angNotation, angFacts, angAlgebra, angTriangle, lessonNotation, lessonQuad, parLetters, shapeTF, sheetB1, sheetB2gen, sheetA1, sheetA2, sheetA, sheetB, parSpot, parOne, parChain, parTriangle, parConverse, parAlgebra, angSolo,
     shapeTree, triTypes, shapeHave, shapeDiag, shapeSym, polySym, shapeClues, shapeASN, quadAngles, quadSpecial, polySum, polyRegular, polyMissing, shapeSolo,
-    _g7: { relation, valueOf, isInside, measure, facts, classify, makeShape, onScreen, KEYS, DATA, CLUES, ASN, parallel },
+    _g7: { LESSON: G7.LESSON, relation, valueOf, isInside, measure, facts, classify, makeShape, onScreen, KEYS, DATA, CLUES, ASN, parallel },
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WAC = Object.assign(root.WAC || {}, api);

@@ -177,37 +177,28 @@ the class exercise sheet.
   answers, every question bank, every tagged verb in the 22 texts, the writing coach and
   every diagnosis.
 
-### Year 7 (KS3): Angles & Parallel Lines · Quadrilaterals & Polygons
+### Year 7 (KS3): Angles & Parallel Lines · Quadrilaterals
 
-Two Year 7 tiles for Topic 5, in `src/geometry7.js`, built the Maths Cup way: one small
-move per step. Finding an angle in parallel lines is never just "find x". It goes: what
-shape do the two angles make (F, Z, C, X or a straight line)? which reason would you write?
-are they equal or do they add to 180? so x = ? A two-step question asks for a stepping-stone
-angle first, with its own reason, then x. Every wrong option has its own sentence, written
-where the question is built, so it can say which rule, which angle and which number went
-wrong ("You copied the 67°, but these two are NOT equal…").
+Two Year 7 tiles for Topic 5, in `src/geometry7.js`, each split into exactly two sections, as
+the family asked:
 
-The content follows the **KS3 programme of study**, not just the homework: angle notation
-(∠ABC), angles on a line, around a point and vertically opposite, the triangle sum and the
-exterior angle, the parallel-line rules, triangle types, quadrilateral properties,
-diagonals, symmetry, angles in quadrilaterals, and interior and exterior angles of
-polygons. The two Corbettmaths homework sheets (Quadrilaterals; Angles: Parallel Lines) set
-the direction: every question type on them is covered, and so is what sits around them.
+- **Revision · the lesson** uses only what is in his exercise book: the notes of 17 and 19
+  November (what parallel lines are; the parallelogram, rectangle, square, rhombus,
+  trapezium, isosceles trapezium and kite in the notes' own words; corners lettered in order,
+  `AB = 5 cm`, `∠ABC`, `AB ∥ DC`), the corresponding / alternate / co-interior card, and the
+  two class worksheets (find x, stating the rule; straight line, vertically opposite and
+  triangles mixed in).
+- **Homework · the sheet** uses only the two Corbettmaths sheets: the real questions in order,
+  step by step (Q1–Q10 and the rest), then practice "like Q…" with new numbers.
 
-| Angles & Parallel Lines | Quadrilaterals & Polygons |
-| --- | --- |
-| Naming angles: ∠ABC | Name it, step by step (parallel pairs → sides → corners → name) |
-| Angle facts with algebra (CGP 15.1–15.2) | Which shapes have this property? (CGP 15.4) |
-| Line, point, vertically opposite | Types of triangle (by sides, then by angles) |
-| Triangles & the outside angle | Diagonals: equal? at 90°? cut in half? → which shape |
-| Spot the pair: inside? same side? → F, Z or C | Lines of symmetry (test each line) & rotation |
-| Corresponding (F) · Alternate (Z) · Co-interior (C) | Which shape am I? (each clue crosses shapes out) |
-| Which rule? You decide | Always, sometimes, never (find an example, find a counter-example) |
-| Two steps: the stepping stone | Angles in a quadrilateral (and why 360°) |
-| Triangles in parallel lines (sheet Q10–Q13) | Special quadrilaterals: parallelogram, kite, isosceles trapezium |
-| Are the lines parallel? (sheet Q9) | Angle sum of a polygon: (n − 2) × 180 |
-| Algebra with angles (sheet Q16), solved one move at a time | Regular polygons: inside & outside angles, and back to the number of sides |
-| No steps: just the answer 🔥 | Missing angle in a polygon · No steps 🔥 |
+Anything taught in neither (polygons, triangle types, diagonals, the exterior angle, angle
+equations, the arrowhead, regular-polygon symmetry) is off the menu. The generators stay in
+the file for when the class reaches them.
+
+Built the Maths Cup way: one small move per step (which shape, which reason, equal or 180,
+then the number), and every wrong option has its own sentence. The CGP Foundation book's
+Section 15 was read too; its words appear only as a reminder in the "why" text (*allied
+angles* = co-interior, *opposite angles* = vertically opposite).
 
 **Drawn to scale.** Diagrams built from numbers are accurate: the arc labelled 64° is 64°
 on the screen. `node test/test-geometry7.js` measures every one, checks the rules against

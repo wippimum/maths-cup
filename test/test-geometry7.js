@@ -145,6 +145,33 @@ for (let i = 0; i < REPS; i++) {
 // 9d. symmetry of triangles and regular polygons
 for (let i = 0; i < 60; i++) { const p = W.polySym(); const nm = p.given.match(/an? (.+) have/)[1]; const n = { 'equilateral triangle': 3, 'regular pentagon': 5, 'regular hexagon': 6, 'regular octagon': 8, square: 4 }[nm]; if (n) eq(p.answer, `${n} lines, order ${n}`, nm); }
 
+// 9e. the real homework sheets, against the Corbettmaths answer keys
+{
+  const B = W.sheetB(), A = W.sheetA();
+  eq(B.length, 16, 'Parallel Lines sheet has 16 questions'); eq(A.length, 14, 'Quadrilaterals sheet has 14 questions');
+  // every numeric step of every Parallel Lines question, in order
+  const KEY_B = { 1: [72], 2: [60], 3: [69], 4: [121, 121], 5: [45, 45], 6: [105, 115], 8: [154, 13, 167], 9: [180], 10: [54, 105, 21], 11: [75, 75], 12: [64, 65, 65], 13: [80, 50, 50], 14: [92, 51, 122, 7], 15: [15, 105, 46, 29], 16: [50, 25] };
+  B.forEach((q, i) => {
+    const n = i + 1;
+    const nums = q.steps.filter((st) => /^\d+$/.test(st.pool[0] || '') && st.pool.every((o) => /^\d+$/.test(o))).map((st) => +st.pool.find((o) => st.check(o).correct));
+    if (KEY_B[n]) eq(nums, KEY_B[n], `Parallel Lines Q${n} values`);
+    ok(q.steps[q.steps.length - 1].isAnswer, `Q${n} ends on its answer`);
+  });
+  const right = (st) => st.pool.find((o) => st.check(o).correct);
+  eq(B[6].steps.map(right), ['f', 'e', 'f', 'd', 'e'], 'Parallel Lines Q7 letters');
+  ok(/Nigel/.test(right(B[8].steps[2])), 'Parallel Lines Q9: Nigel');
+  eq(B[0].steps.map(right)[1], 'Corresponding angles are equal', 'Q1 reason'); eq(B[1].steps.map(right)[1], 'Alternate angles are equal', 'Q2 reason'); eq(B[2].steps.map(right)[1], 'Co-interior angles add up to 180°', 'Q3 reason');
+  const KEY_A = { 1: ['square', 'trapezium', 'kite'], 2: ['kite', '1'], 3: ['1', 'trapezium'], 5: ['parallelogram', '0', 'rectangle'], 6: ['rectangle', 'parallelogram'], 7: ['True', 'False', 'False', 'True'], 8: ['square', 'parallelogram', 'rhombus'], 10: ['2', '1', 'Yes', 'No'], 11: ['parallelogram'], 13: ['True', 'May be true', 'False', 'May be true'], 14: ['2'] };
+  Object.keys(KEY_A).forEach((n) => eq(A[n - 1].steps.map(right).slice(0, KEY_A[n].length), KEY_A[n], `Quadrilaterals Q${n}`));
+  ok(/kite/.test(right(A[11].steps[0])), 'Quadrilaterals Q12: a kite');
+  eq(right(A[13].steps[2]), '5', 'Quadrilaterals Q14: F is 5 squares from C');
+  // the in-order levels serve the sheet in order
+  const seq = []; for (let i = 0; i < 10; i++) seq.push(W.sheetB1().sig); eq(seq, B.slice(0, 10).map((q) => q.sig), 'Q1–Q10 level serves the sheet in order');
+  const seq2 = []; for (let i = 0; i < 10; i++) seq2.push(W.sheetA2().sig); eq(seq2, A.slice(4, 14).map((q) => q.sig), 'Q5–Q14 level serves the sheet in order');
+}
+// 9f. the lesson notes are the ones in his book (17 and 19 November)
+eq(Object.keys(G.LESSON).sort(), ['isosceles trapezium', 'kite', 'parallelogram', 'rectangle', 'rhombus', 'square', 'trapezium'], 'lesson shapes');
+
 // 10. notation: the answer is the angle at the middle letter
 for (let i = 0; i < REPS; i++) {
   const p = W.angNotation();
