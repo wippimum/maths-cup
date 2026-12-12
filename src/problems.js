@@ -936,13 +936,15 @@
       { id: 'y7-dec', group: 'Drill · multiply, divide & decimals', drill: true, name: 'Fractions ↔ decimals', badge: '🔟', generate: () => T.fracDecimal() },
     ] },
     // Year 7 Topic 2: Algebra. The school's three learning intentions are the three lessons.
-    { id: 'y7alg', year: 7, name: 'Algebra: notation, like terms, substitution', icon: '🔤', blurb: 'Topic 2. Three lessons, ten guided problems, then six exams of 20 questions + 2 bonus. Single skills are in the drill drawer.', levels: [
+    { id: 'y7alg', year: 7, name: 'Algebra: notation, like terms, brackets, substitution', icon: '🔤', blurb: 'Topic 2. Four lessons, ten guided problems, then six exams of 20 questions + 2 bonus. Single skills are in the drill drawer.', levels: [
       LESSON('alg7-les1', 'Lessons · ten questions, easy to hard', 'Lesson 1: notation and writing expressions', '🔤',
         [() => T.notation(), () => T.notation(), () => T.algProduct(1), () => T.algProduct(1), () => T.algProduct(1), () => T.algWords('more'), () => T.algWords('fewer'), () => T.algWords('times'), () => T.algProduct(2), () => T.algProduct(2)]),
       LESSON('alg7-les2', 'Lessons · ten questions, easy to hard', 'Lesson 2: collecting like terms', '🧲',
         [1, 1, 2, 2, 3, 3, 3, 4, 4, 5].map((t) => () => T.algCollect(t))),
       LESSON('alg7-les3', 'Lessons · ten questions, easy to hard', 'Lesson 3: substitution', '🔢',
         [() => T.subOne(), () => T.subOne(), () => T.substitute(false), () => T.substitute(false), () => T.subPowers(), () => T.subPowers(), () => T.substituteHarder(), () => T.substitute(true), () => T.subFormula('v'), () => T.subFormula()]),
+      LESSON('alg7-les4', 'Lessons · ten questions, easy to hard', 'Lesson 4: expanding brackets, then simplifying', '🪟',
+        [() => T.algExpand('num'), () => T.algExpand('coef'), () => T.algExpand('neg'), () => T.algExpand('letter'), () => T.algExpand('term'), () => T.algExpandSimplify('plus'), () => T.algExpandSimplify('minus'), () => T.algExpandSimplify('lead'), () => T.algExpandSimplify('two'), () => T.algExpand(pick(['area', 'perim']))]),
       { id: 'alg7-ps', group: 'Problem solving · step by step', name: 'Problems 1–10: write it, then use it', badge: '🧩', generate: () => T.algProblems() },
       ...[1, 2, 3, 4, 5, 6].map((k) => EXAM('alg7', k, (n) => T.algExamPaper(n), 'Exams · no steps, just the answer')),
       { id: 'alg7-not', group: 'Drill · notation', drill: true, name: 'What the notation means', badge: '🔤', generate: () => T.notation() },
@@ -950,6 +952,8 @@
       { id: 'alg7-words', group: 'Drill · notation', drill: true, name: 'An expression from a sentence', badge: '✍️', generate: () => T.algWords() },
       { id: 'alg7-col1', group: 'Drill · like terms', drill: true, name: 'Like terms: one and two letters', badge: '🧲', generate: () => T.algCollect(pick([1, 2, 3, 3])) },
       { id: 'alg7-col2', group: 'Drill · like terms', drill: true, name: 'Like terms with numbers and squares', badge: '🧮', generate: () => T.algCollect(pick([4, 4, 5])) },
+      { id: 'alg7-exp', group: 'Drill · brackets', drill: true, name: 'Expand one bracket: 3(x + 2), 3x(2x + 5)', badge: '🪟', generate: () => T.algExpand(pick(['num', 'coef', 'neg', 'letter', 'term'])) },
+      { id: 'alg7-exps', group: 'Drill · brackets', drill: true, name: 'Expand and simplify: 5(x + 3) − 2(x + 1)', badge: '🧹', generate: () => T.algExpandSimplify() },
       { id: 'alg7-sub1', group: 'Drill · substitution', drill: true, name: 'One letter: y = 12 − x', badge: '1️⃣', generate: () => T.subOne() },
       { id: 'alg7-sub2', group: 'Drill · substitution', drill: true, name: 'Two letters: 3a + 2b', badge: '2️⃣', generate: () => (Math.random() < 0.7 ? T.substitute(false) : T.substituteHarder()) },
       { id: 'alg7-pow', group: 'Drill · substitution', drill: true, name: 'Powers: mn² and m − n²', badge: '²', generate: () => T.subPowers() },
