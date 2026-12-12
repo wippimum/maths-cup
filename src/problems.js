@@ -691,13 +691,14 @@
   // Some guided questions keep their real question in a step ("So how many lines of symmetry?",
   // the statement to judge, the clues). With the steps gone the exam must say it in the question.
   const rightOf = (st) => st.pool.find((v) => { try { return st.check(v).correct; } catch (e) { return st.check([v]).correct; } });
-  const S7 = { tree: () => T.shapeTree(true), asn: () => T.shapeASN(true),
-    notes: () => { for (;;) { const p = T.lessonQuad(); if (/^Which shape is this\?/.test(p.given)) return p; } },
+  const NAMED = (p) => Object.assign({}, p, { typeWord: true });
+  const S7 = { tree: () => NAMED(Object.assign(T.shapeTree(true), { given: 'Name this quadrilateral from its marks.' })), asn: () => T.shapeASN(true),
+    notes: () => { for (;;) { const p = T.lessonQuad(); if (/^Which shape is this\?/.test(p.given)) return NAMED(p); } },
     sym: () => { const p = T.shapeSym(true); return Object.assign({}, p, { sig: `${p.sig}:turn`, given: `${p.given.split('.')[0]}. What is its order of rotational symmetry?`, answer: String(p.answer).replace(/\D/g, '') }); },
     lines: () => { const p = T.shapeSym(true), steps = p.steps.slice(0, -1), last = steps[steps.length - 1]; return Object.assign({}, p, { sig: `${p.sig}:lines`, steps, given: `${p.given.split('.')[0]}. How many lines of symmetry does it have?`, answer: String(rightOf(last)) }); },
     tf: () => { const p = T.shapeTF(), last = p.steps[p.steps.length - 1]; return Object.assign({}, p, { sig: `${p.sig}:${last.prompt}`, given: `${p.given} ${last.prompt}` }); },
     clue: () => { const p = T.shapeClues(), last = p.steps[p.steps.length - 1], clues = p.steps.map((s) => (String(s.prompt).match(/“[^”]+”/) || [''])[0]).filter(Boolean);
-      last.pool = p.steps[0].pool.slice(); return Object.assign({}, p, { given: `Which quadrilateral am I? ${clues.join(' ')}` }); },
+      last.pool = p.steps[0].pool.slice(); return Object.assign({}, p, { typeWord: true, given: `Which quadrilateral am I? ${clues.join(' ')}` }); },
     qa: () => T.quadAngles(), par: () => T.quadSpecial('parallelogram'), rh: () => T.quadSpecial('rhombus'), kite: () => T.quadSpecial('kite'), kite2: () => T.quadSpecial('kite2'), iso: () => T.quadSpecial('isotrap'), trap: () => T.quadSpecial('trap'), rtrap: () => T.quadSpecial('righttrap') };
   const y7ShapeExam = (k) => T.examPaper({ typed: true,
     main: [S7.notes, S7.notes, S7.tree, S7.tree, S7.lines, S7.sym, S7.tf, S7.tf, S7.asn, S7.asn, S7.clue, S7.clue, S7.qa, S7.par, S7.iso, S7.rtrap, S7.kite, S7.qa, k % 2 ? S7.par : S7.iso, k % 2 ? S7.kite : S7.rtrap],

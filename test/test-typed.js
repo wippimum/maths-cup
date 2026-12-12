@@ -95,11 +95,13 @@ for (const [subj, re] of Object.entries(TILES)) {
     const s = p.steps[0], A = String(p.answer), where = `${subj} ${l.name}: "${p.given}" → ${A}`; all++;
     if (s.mode === 'type') {
       ty++;
-      ok(!s.pieces && !s.distractors && Array.isArray(s.keys) && s.keys.length >= 12 && (s.keyCols === 3 || s.keyCols === 4), `${where}: cards left behind, or no key pad`);
+      ok(!s.pieces && !s.distractors && Array.isArray(s.keys) && (s.typed === 'word' ? s.keys.length === 0 && s.names.length >= 5 : s.keys.length >= 12) && (s.keyCols === 3 || s.keyCols === 4), `${where}: cards left behind, or no key pad`);
       ok(s.check(A).correct === true && s.check(A.replace(/−/g, '-')).correct === true, `${where}: its own answer is refused`);
       ok(s.check('').id === 'empty', `${where}: an empty box is marked`);
       const keys = s.keys.map((k) => (typeof k === 'string' ? k : k.tok).trim()).join('');
-      ok([...(s.typed === 'num' ? A.replace(/^[a-z] = /, '') : A).replace(/[\s,°]/g, '').replace(/-/g, '−')].every((ch) => keys.includes(ch)), `${where}: the key pad [${keys}] cannot type it`);
+      if (s.typed === 'word') { ok(s.check(A.toUpperCase()).correct === true && s.check(A.slice(0, -1)).correct === false && !s.check(A.slice(0, -1)).ctx.msg.includes(A) && /spelling/.test(s.check(A.slice(0, -2) + 'x' + A.slice(-1)).ctx.msg), `${where}: capitals or a spelling slip are handled wrongly`);
+        const other = s.names.find((n) => n !== A); ok(/Not that shape/.test(s.check(other).ctx.msg), `${where}: another shape is not refused plainly`); }
+      else ok([...(s.typed === 'num' ? A.replace(/^[a-z] = /, '') : A).replace(/[\s,°]/g, '').replace(/-/g, '−')].every((ch) => keys.includes(ch)), `${where}: the key pad [${keys}] cannot type it`);
       ok(/type the answer/.test(s.prompt) && !/choose|pick|tap the/i.test(s.prompt), `${where}: the prompt still talks of choosing`);
       ok((s.hint || '').includes(A), `${where}: the hint does not give the answer`);
     } else {
@@ -109,7 +111,7 @@ for (const [subj, re] of Object.entries(TILES)) {
     }
   }
   share[subj] = `${Math.round(100 * ty / all)}%`;
-  ok(ty / all >= (subj === 'y7shape' ? 0.5 : subj === 'y7ang' ? 0.6 : 0.8), `${subj}: only ${share[subj]} of exam answers are typed`);
+  ok(ty / all >= (subj === 'y7shape' ? 0.75 : subj === 'y7ang' ? 0.6 : 0.8), `${subj}: only ${share[subj]} of exam answers are typed`);
 }
 console.log('typed share of exam answers: ' + Object.entries(share).map(([k, v]) => `${k} ${v}`).join(', '));
 console.log(`${checks} checks, ${fails} failure(s)`);
