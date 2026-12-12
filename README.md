@@ -65,7 +65,7 @@ the two below it"), and the **three-term** questions from the phone photos
 | **Fractions ↔ decimals** (CGP 5.6) | via 10, 100, 1000; terminating or recurring; decimal back to a fraction |
 | **Quick paper** 🔥 and **Exam 1 to 6** 🎓 | every level with the scaffolding removed: see *The exam format* below |
 
-### 🎓 The exam format (build 57)
+### 🎓 The exam format (builds 57 and 58)
 
 An exam is **20 questions + 2 bonus problems**, the same shape in every topic that adopts it:
 
@@ -74,9 +74,10 @@ An exam is **20 questions + 2 bonus problems**, the same shape in every topic th
   walk-through.
 - **2 bonus problem-solving questions**, asked last and marked on their own line, so the
   mark out of 20 means the same on every paper.
-- **Six shadow papers per topic.** Each paper is seeded: *Exam 3* is the same paper every
-  time it is opened, so it can be sat, talked through and sat again a month later, and
-  the six differ from one another, so sitting one does not teach the answers to the next.
+- **Six shadow papers per topic, fresh numbers at every sitting.** A paper can be sat as
+  often as you like and never learnt by heart. The six share the blueprint and differ in
+  their bonus problems. (`examPaper` still takes an optional `seed` for a fixed paper,
+  for a printed mock.)
 - **Marked like an exam.** A question counts only if it is right first time with no
   help. Hint, Why and the long way still open (a stuck child should finish the question)
   but the question then stops counting, and the screen says so. The result reads
@@ -86,8 +87,8 @@ The engine is `examPaper({ seed, main, bonus, bare })` in `src/unaided.js`. A to
 the format by supplying 20 generators in order and 2 problem generators, and listing
 `EXAM(key, k, paper, group)` levels in `src/problems.js`; the app reads the level's `len`
 and `exam` fields and needs no other change. `node test/test-exam.js` checks the shape,
-the determinism, that no two papers share a question, and recomputes every answer with
-exact fractions from the words of the question.
+that a second sitting is a different paper, and recomputes every answer with exact
+fractions from the words of the question.
 
 **Year 7 fractions is the first topic on it**, built from the five-level *Year 7 /
 Fractions Practice* worksheet (`src/fracexam7.js`), which also added what the exam needs
@@ -105,6 +106,30 @@ to have been taught first:
 
 A word problem is never met for the first time in an exam: every kind of bonus question
 is one of the twenty guided problems with its steps removed.
+
+**Five lessons and a drill drawer (build 58).** The tile had grown to 28 buttons, one per
+sub-skill. The steps inside a question are still one move each; it was the *menu* that
+was cut too fine. It now shows fourteen:
+
+| On the menu | What it holds |
+|---|---|
+| **Lesson 1** equivalent, simplify, order, decimals | ten questions climbing through the four |
+| **Lesson 2** mixed ↔ improper | both directions, lowest terms, the odd one out |
+| **Lesson 3** adding, with carrying | same denominator → carrying → different denominators |
+| **Lesson 4** subtracting, with borrowing | a whole take a fraction → borrowing → different denominators |
+| **Lesson 5** multiplying and dividing | fraction of an amount → mixed × and ÷ → the worksheet's Level 4 |
+| **Problems 1–10**, **Problems 11–20** | the guided problems |
+| **Quick paper**, **Exam 1 to 6** | no steps |
+
+All eighteen single-skill levels are still there under **🔧 Drill one skill**, a drawer
+at the foot of the list, for when an exam's "go back over" points at one weakness.
+A level joins the drawer with `drill: true`; a lesson is `LESSON(id, group, name, badge,
+[ten generators in order])` in `src/problems.js`.
+
+**Year 7 angles is the second topic on the format** (build 58): six exams built from the
+tile's own guided levels, notation first and the algebra last. That topic has no word
+problems, so its two bonus questions are the multi-step ones: a chain of facts through
+a triangle, or an equation. An angle exam asks for the angle, not the written reason.
 
 **Checked against the CGP book's Section 5 (Fractions)**, now readable from the family's Drive:
 the six bold rows above are the parts of the section the tile did not reach, added as 16 levels

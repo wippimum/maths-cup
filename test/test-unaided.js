@@ -33,7 +33,7 @@ for (const s of W.SUBJECTS) {
   // One per topic. (The 22-question exams are separate levels: see test-exam.js.)
   const want = 1;
   if (ls.length > want) bad(`${s.id} has ${ls.length} no-steps levels — there should be ${want}`);
-  for (const l of ls) if (!/Exam Practice|Paper \d/.test(`${l.group || ''} ${l.name}`)) bad(`${l.id} is not labelled Exam Practice`);
+  for (const l of ls) if (!/Exam|Quick paper/.test(`${l.group || ''} ${l.name}`)) bad(`${l.id} is not labelled Exam Practice`);
   for (const l of ls) solo.push({ subject: s.id, level: l.id, year: s.year || 6 });
 }
 if (!solo.length) bad('no no-steps levels found at all');

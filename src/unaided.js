@@ -67,10 +67,9 @@
   //
   //   main   20 generators, in order of difficulty: question 1 is the gentlest
   //   bonus  2 problem-solving generators, asked last and marked separately
-  //   seed   which paper this is. The same seed always gives the same paper, so
-  //          "Exam 3" can be sat, talked through and sat again a month later, while
-  //          the six papers of a topic differ from one another: sitting one does not
-  //          teach the answers to the next.
+  //   seed   optional. Left out (the default since build 58), every sitting draws fresh
+  //          numbers, so no paper can be learnt by heart however often it is sat. Given
+  //          a seed, the same paper comes back every time: useful for a printed mock.
   //   bare   how a guided question loses its steps (default: unaidedFrom). Return
   //          null for a question that cannot stand alone and another is drawn.
   //
@@ -85,7 +84,8 @@
   function examPaper(cfg) {
     const bare = cfg.bare || ((q) => (q && isSelfContained(q.steps[q.steps.length - 1]) ? unaidedFrom(q) : null));
     if (cfg.main.length !== EXAM_MAIN || cfg.bonus.length !== EXAM_BONUS) throw new Error(`an exam is ${EXAM_MAIN} questions + ${EXAM_BONUS} bonus`);
-    return seededRun(cfg.seed, () => {
+    const run = cfg.seed == null ? (fn) => fn() : (fn) => seededRun(cfg.seed, fn);
+    return run(() => {
       const seen = new Set();
       const one = (gen, i, bonus) => {
         for (let t = 0; t < 120; t++) {

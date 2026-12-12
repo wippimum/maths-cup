@@ -661,6 +661,31 @@
   const Y7X_ALL = [...Y7X_BASICS, ...Y7X_ADDSUB, ...Y7X_MULDIV, ...Y7X_SHEET];
   // One exam paper as a level. len tells the app the match is 22 long; build(n) hands
   // back the paper (or its first n questions, which is what the test suites ask for).
+  // A lesson: ten questions that climb through its sub-skills in order. build() keeps
+  // the order even when a duplicate has to be drawn again, which a counter would not.
+  const LES = 'Lessons · ten questions, easy to hard';
+  const LESSON = (id, group, name, badge, gens) => ({ id, group, name, badge,
+    build: (n) => {
+      const out = [], seen = new Set(), count = n || 10;
+      for (let i = 0; i < count; i++) {
+        let p, tries = 0;
+        do { p = gens[i % gens.length](); tries++; } while (p && seen.has(p.sig || p.given) && tries < 60);
+        if (p) { seen.add(p.sig || p.given); out.push(p); }
+      }
+      return out;
+    },
+    generate: () => gens[Math.floor(Math.random() * gens.length)]() });
+  // a generator that mixes + and −, held to one of them
+  const ONLY = (op, gen) => () => { for (let i = 0; i < 200; i++) { const p = gen(); if (p.given.includes(` ${op} `)) return p; } return gen(); };
+  // Year 7 angles on the exam format. Every question type here has a guided level in the
+  // tile. The two bonus questions are the multi-step ones: there are no word problems in
+  // this topic, so "problem solving" means a chain of facts or an equation.
+  const A7 = { not: () => T.lessonNotation(), facts: () => T.angFacts(), spot: () => T.parSpot(), let: () => T.parLetters(),
+    F: () => T.parOne('corresponding'), Z: () => T.parOne('alternate'), C: () => T.parOne('cointerior'), any: () => T.parOne(),
+    conv: () => T.parConverse(), chain: () => T.parChain(), tri: () => T.parTriangle(['between', 'cut', 'bow']), triH: () => T.parTriangle(), alg: () => T.parAlgebra() };
+  const y7AngExam = (k) => T.examPaper({
+    main: [A7.not, A7.not, A7.facts, A7.facts, A7.facts, A7.spot, A7.spot, A7.let, A7.F, A7.Z, A7.C, A7.any, A7.any, A7.conv, A7.chain, A7.chain, A7.tri, k % 2 ? A7.conv : A7.chain, A7.tri, A7.alg],
+    bonus: k % 3 === 0 ? [A7.chain, A7.triH] : k % 3 === 1 ? [A7.triH, A7.alg] : [A7.alg, A7.triH] });
   const EXAM = (key, k, paper, group) => ({ id: `${key}-exam${k}`, group, name: `Exam ${k}`, badge: '🎓', len: 22, exam: { main: 20, bonus: 2 },
     build: (n) => { const all = paper(k); return n ? all.slice(0, n) : all; },
     generate: () => { const all = paper(k); return all[Math.floor(Math.random() * all.length)]; } });
@@ -864,32 +889,48 @@
     // inside the conversion level rather than taking a row of its own, and multiply and
     // divide share one. Borrowing keeps all three of its rows — it is the lesson he is
     // actually on, and the whole-take-a-fraction case is two of the six worked examples.
-    { id: 'y7frac', year: 7, name: 'Fractions & Mixed Numbers', icon: '½', blurb: 'KS3: equivalent fractions, mixed numbers, adding and subtracting, multiplying and dividing, problem solving. Then six exams of 20 questions + 2 bonus.', levels: [
-      { id: 'y7-equiv', group: '1 · Fraction basics', name: 'Equivalent fractions', badge: '🟰', generate: () => T.equivMissing() },
-      { id: 'y7-cancel', group: '1 · Fraction basics', name: 'Lowest terms, step by step', badge: '✂️', generate: () => T.cancelDown() },
-      { id: 'y7-order', group: '1 · Fraction basics', name: 'Ordering fractions', badge: '📶', generate: () => T.y7OrderFractions() },
-      { id: 'y7-mixed', group: '2 · Mixed numbers', name: 'Mixed ↔ improper', badge: '🔄', generate: () => { const r = Math.random(); return r < 0.25 ? T.oddOneOut() : r < 0.62 ? T.mixedToImproper() : T.improperToMixed(); } },
-      { id: 'y7-lowest', group: '2 · Mixed numbers', name: 'Improper → mixed, simplest form', badge: '➗', generate: () => T.improperLowestTerms() },
-      { id: 'y7-mixed-same', group: '3 · Adding & subtracting', name: 'Mixed numbers, same denominator', badge: '➕', generate: () => (Math.random() < 0.25 ? T.sameDenTopHeavy() : T.sameDenMixed()) },
-      { id: 'y7-carry', group: '3 · Adding & subtracting', name: 'Adding with carrying', badge: '🎒', generate: () => T.carryMixed() },
-      { id: 'bor-whole', group: '3 · Adding & subtracting', name: 'A whole take a fraction', badge: '1️⃣', generate: () => T.borrowFromWhole() },
-      { id: 'y7-borrow', group: '3 · Adding & subtracting', name: 'Subtracting with borrowing', badge: '🔻', generate: () => T.borrowMixedPair(Math.random() < 0.5) },
-      { id: 'bor-decide', group: '3 · Adding & subtracting', name: 'Borrow or not? You decide', badge: '🤔', generate: () => T.borrowOrNot() },
-      { id: 'y7-diffden', group: '3 · Adding & subtracting', name: 'Different denominators', badge: '🏆', generate: () => T.mixedPlusFraction() },
-      { id: 'y7-mixpm', group: '3 · Adding & subtracting', name: 'Mixed ± mixed, different denominators', badge: '⚖️', generate: () => T.mixedPM() },
-      { id: 'y7-rest', group: '3 · Adding & subtracting', name: 'What fraction is left?', badge: '🧁', generate: () => T.restFraction() },
-      { id: 'y7-times', group: '4 · Multiply, divide & decimals', name: 'Multiplying fractions', badge: '✖️', generate: () => T.timesFraction() },
-      { id: 'y7-muldiv', group: '4 · Multiply, divide & decimals', name: 'Mixed numbers: × and ÷, reciprocals', badge: '➗', generate: () => (Math.random() < 0.5 ? T.multMixed() : T.divideFractions()) },
-      { id: 'y7-adv-sheet', group: '4 · Multiply, divide & decimals', name: 'Advanced × and ÷: the worksheet, Q1–Q8 (+2)', badge: '📝', generate: () => T.advSheet() },
-      { id: 'y7-adv', group: '4 · Multiply, divide & decimals', name: 'Advanced × and ÷: new numbers', badge: '🚀', generate: () => T.advMulDiv() },
-      { id: 'y7-dec', group: '4 · Multiply, divide & decimals', name: 'Fractions ↔ decimals', badge: '🔟', generate: () => T.fracDecimal() },
+    { id: 'y7frac', year: 7, name: 'Fractions & Mixed Numbers', icon: '½', blurb: 'KS3: five lessons, problem solving, then six exams of 20 questions + 2 bonus. Single skills are in the drill drawer.', levels: [
+      // FIVE LESSONS (build 58). The tile had grown to 28 buttons, one per sub-skill, and a
+      // child was being asked to choose between them. The steps inside a question are still
+      // one move each; it is the MENU that was cut too fine. Each lesson is a match of ten
+      // that climbs through its sub-skills in order, the way the worksheet's levels do.
+      // The single-skill levels are all still here, flagged `drill`, in a drawer that is
+      // opened when an exam's "go back over" list points at one weakness.
+      LESSON('y7-les1', LES, 'Lesson 1: equivalent, simplify, order, decimals', '🟰',
+        [() => T.equivMissing(), () => T.equivMissing(), () => T.cancelDown(), () => T.cancelDown(), () => T.cancelDown(), () => T.y7OrderFractions(), () => T.y7OrderFractions(), () => T.y7OrderFractions(), () => T.fracDecimal(), () => T.fracDecimal()]),
+      LESSON('y7-les2', LES, 'Lesson 2: mixed ↔ improper', '🔄',
+        [() => T.mixedToImproper(), () => T.mixedToImproper(), () => T.mixedToImproper(), () => T.improperToMixed(), () => T.improperToMixed(), () => T.improperLowestTerms(), () => T.improperLowestTerms(), () => T.improperLowestTerms(), () => T.oddOneOut(), () => T.oddOneOut()]),
+      LESSON('y7-les3', LES, 'Lesson 3: adding, with carrying', '➕',
+        [ONLY('+', () => T.sameDenMixed()), ONLY('+', () => T.sameDenTopHeavy()), () => T.carryMixed(), () => T.carryMixed(), () => T.carryMixed(), ONLY('+', () => T.mixedPlusFraction()), ONLY('+', () => T.mixedPlusFraction()), () => T.mixedPM('+'), () => T.mixedPM('+'), () => T.mixedPM('+')]),
+      LESSON('y7-les4', LES, 'Lesson 4: subtracting, with borrowing', '🔻',
+        [ONLY('−', () => T.sameDenMixed()), () => T.borrowFromWhole(), () => T.borrowFromWhole(), () => T.borrowMixedPair(false), () => T.borrowMixedPair(true), () => T.borrowOrNot(), () => T.borrowOrNot(), () => T.mixedPM('−'), () => T.mixedPM('−'), () => T.mixedPM('−')]),
+      LESSON('y7-les5', LES, 'Lesson 5: multiplying and dividing', '✖️',
+        [() => T.timesFraction(), () => T.timesFraction(), () => T.multMixed(), () => T.divideFractions(), () => T.divideFractions(), () => T.advMulDiv('mf'), () => T.advMulDiv('df'), () => T.advMulDiv('mm'), () => T.advMulDiv('dm'), () => T.advMulDiv('dm')]),
       // The worksheet's Level 5: twenty problems, every one walked through. A word problem
       // is never met for the first time in an exam.
-      { id: 'y7-ps1', group: '5 · Problem solving, step by step', name: 'Problems 1–10: one calculation', badge: '🧩', generate: () => T.fracProblems1() },
-      { id: 'y7-ps2', group: '5 · Problem solving, step by step', name: 'Problems 11–20: two steps', badge: '🧠', generate: () => T.fracProblems2() },
-      { id: 'y7-solo', group: 'Exam Practice · no steps, just the answer', name: 'Quick paper: 10 mixed questions', badge: '🔥', generate: examPaper(Y7X_ALL) },
+      { id: 'y7-ps1', group: 'Problem solving · step by step', name: 'Problems 1–10: one calculation', badge: '🧩', generate: () => T.fracProblems1() },
+      { id: 'y7-ps2', group: 'Problem solving · step by step', name: 'Problems 11–20: two steps', badge: '🧠', generate: () => T.fracProblems2() },
+      { id: 'y7-solo', group: 'Exams · no steps, just the answer', name: 'Quick paper: 10 questions', badge: '🔥', generate: examPaper(Y7X_ALL) },
       // THE EXAM: 20 questions easy to hard + 2 bonus problems (see examPaper in unaided.js).
-      ...[1, 2, 3, 4, 5, 6].map((k) => EXAM('y7', k, (n) => T.y7ExamPaper(n), 'Exams · 20 questions + 2 bonus problems')),
+      ...[1, 2, 3, 4, 5, 6].map((k) => EXAM('y7', k, (n) => T.y7ExamPaper(n), 'Exams · no steps, just the answer')),
+      { id: 'y7-equiv', group: 'Drill · fraction basics', drill: true, name: 'Equivalent fractions', badge: '🟰', generate: () => T.equivMissing() },
+      { id: 'y7-cancel', group: 'Drill · fraction basics', drill: true, name: 'Lowest terms, step by step', badge: '✂️', generate: () => T.cancelDown() },
+      { id: 'y7-order', group: 'Drill · fraction basics', drill: true, name: 'Ordering fractions', badge: '📶', generate: () => T.y7OrderFractions() },
+      { id: 'y7-mixed', group: 'Drill · mixed numbers', drill: true, name: 'Mixed ↔ improper', badge: '🔄', generate: () => { const r = Math.random(); return r < 0.25 ? T.oddOneOut() : r < 0.62 ? T.mixedToImproper() : T.improperToMixed(); } },
+      { id: 'y7-lowest', group: 'Drill · mixed numbers', drill: true, name: 'Improper → mixed, simplest form', badge: '➗', generate: () => T.improperLowestTerms() },
+      { id: 'y7-mixed-same', group: 'Drill · adding & subtracting', drill: true, name: 'Mixed numbers, same denominator', badge: '➕', generate: () => (Math.random() < 0.25 ? T.sameDenTopHeavy() : T.sameDenMixed()) },
+      { id: 'y7-carry', group: 'Drill · adding & subtracting', drill: true, name: 'Adding with carrying', badge: '🎒', generate: () => T.carryMixed() },
+      { id: 'bor-whole', group: 'Drill · adding & subtracting', drill: true, name: 'A whole take a fraction', badge: '1️⃣', generate: () => T.borrowFromWhole() },
+      { id: 'y7-borrow', group: 'Drill · adding & subtracting', drill: true, name: 'Subtracting with borrowing', badge: '🔻', generate: () => T.borrowMixedPair(Math.random() < 0.5) },
+      { id: 'bor-decide', group: 'Drill · adding & subtracting', drill: true, name: 'Borrow or not? You decide', badge: '🤔', generate: () => T.borrowOrNot() },
+      { id: 'y7-diffden', group: 'Drill · adding & subtracting', drill: true, name: 'Different denominators', badge: '🏆', generate: () => T.mixedPlusFraction() },
+      { id: 'y7-mixpm', group: 'Drill · adding & subtracting', drill: true, name: 'Mixed ± mixed, different denominators', badge: '⚖️', generate: () => T.mixedPM() },
+      { id: 'y7-rest', group: 'Drill · adding & subtracting', drill: true, name: 'What fraction is left?', badge: '🧁', generate: () => T.restFraction() },
+      { id: 'y7-times', group: 'Drill · multiply, divide & decimals', drill: true, name: 'Multiplying fractions', badge: '✖️', generate: () => T.timesFraction() },
+      { id: 'y7-muldiv', group: 'Drill · multiply, divide & decimals', drill: true, name: 'Mixed numbers: × and ÷, reciprocals', badge: '➗', generate: () => (Math.random() < 0.5 ? T.multMixed() : T.divideFractions()) },
+      { id: 'y7-adv-sheet', group: 'Drill · multiply, divide & decimals', drill: true, name: 'Advanced × and ÷: the worksheet, Q1–Q8 (+2)', badge: '📝', generate: () => T.advSheet() },
+      { id: 'y7-adv', group: 'Drill · multiply, divide & decimals', drill: true, name: 'Advanced × and ÷: new numbers', badge: '🚀', generate: () => T.advMulDiv() },
+      { id: 'y7-dec', group: 'Drill · multiply, divide & decimals', drill: true, name: 'Fractions ↔ decimals', badge: '🔟', generate: () => T.fracDecimal() },
     ] },
     // Year 7 Topic 5 geometry (KS3), two tiles. Every question is cut into one-move steps:
     // which shape, which reason, equal or 180, then the number. See geometry7.js.
@@ -904,6 +945,7 @@
       { id: 'a7r-chain', group: 'Revision · the lesson', name: 'Two steps', badge: '🧗', generate: () => T.parChain() },
       { id: 'a7r-tri', group: 'Revision · the lesson', name: 'Triangles in parallel lines (worksheet k, l)', badge: '🔻', generate: () => T.parTriangle(['between', 'cut', 'bow']) },
       { id: 'a7r-solo', group: 'Revision · the lesson', name: 'Exam Practice: no steps, just the answer', badge: '🔥', generate: () => T.angSolo() },
+      ...[1, 2, 3, 4, 5, 6].map((k) => EXAM('a7', k, y7AngExam, 'Exams · 20 questions + 2 bonus, no steps')),
       { id: 'a7h-sheet1', group: 'Homework · Parallel Lines sheet', name: 'The real sheet: Q1–Q10', badge: '📝', generate: () => T.sheetB1() },
       { id: 'a7h-sheet2', group: 'Homework · Parallel Lines sheet', name: 'The real sheet: Q7–Q16', badge: '📝', generate: () => T.sheetB2gen() },
       { id: 'a7h-one', group: 'Homework · Parallel Lines sheet', name: 'Like Q1–Q3, Q5: one rule + reason', badge: '🎯', generate: () => T.parOne() },

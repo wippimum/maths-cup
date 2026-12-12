@@ -183,12 +183,25 @@
     });
     renderLevels();
   }
+  let drawerOpen = false;
   function renderLevels() {
     const subj = subjectById(pendingSubject);
-    const row = $('levelRow'); row.innerHTML = '';
+    const rowMain = $('levelRow'); rowMain.innerHTML = '';
     if (!subj.levels.some((l) => l.id === pendingLevel)) pendingLevel = subj.levels[0].id;
     let lastGroup = null;
+    // Single-skill levels flagged `drill` go in a drawer under the main list: there when
+    // one weakness needs work, out of the way when a child is choosing what to play.
+    const drills = subj.levels.filter((l) => l.drill);
+    let drawer = null;
+    if (drills.length) {
+      drawer = document.createElement('details'); drawer.className = 'drill-drawer';
+      drawer.open = drawerOpen || drills.some((l) => l.id === pendingLevel);
+      drawer.ontoggle = () => { drawerOpen = drawer.open; };
+      const sum = document.createElement('summary'); sum.textContent = `🔧 Drill one skill (${drills.length})`;
+      drawer.appendChild(sum);
+    }
     subj.levels.forEach((l) => {
+      const row = l.drill ? drawer : rowMain;
       // a long ladder (Computing has 22 levels) reads as sections, not one wall of cards
       if (l.group && l.group !== lastGroup) {
         const h = document.createElement('div'); h.className = 'lvl-group'; h.textContent = l.group;
@@ -204,6 +217,7 @@
       card.onclick = () => { pendingLevel = l.id; renderLevels(); };
       row.appendChild(card);
     });
+    if (drawer) rowMain.appendChild(drawer);
     $('kickoffBtn').disabled = false;
     const mp = $('masteryPanel');
     if (mp) {
@@ -568,7 +582,7 @@
     if (game.firstTry) { game.matchStats.firstTry++; p.consec = (p.consec || 0) + 1; } else { p.consec = 0; }
     const levels = subjectById(save.subject).levels;
     const idx = levels.findIndex((l) => l.id === save.level);
-    const newlyEarned = p.consec >= 3 && idx < levels.length - 1 && !game.earnedPromotion && !game.exam;
+    const newlyEarned = p.consec >= 3 && idx < levels.length - 1 && !game.earnedPromotion && !game.exam && !!levels[idx + 1].drill === !!levels[idx].drill;
     if (newlyEarned) game.earnedPromotion = true;
     persist(); refreshHeader(); renderSteps(); confetti(); sfx.goal();
     mascot(newlyEarned ? '🏅' : '🥳', newlyEarned ? 'Promotion secured!' : 'GOAAAL!', true);

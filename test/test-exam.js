@@ -115,10 +115,10 @@ papers.forEach((paper, e) => {
   ok(paper.slice(0, 20).every((p) => !p.bonus) && paper.slice(20).every((p) => p.bonus), `${name}: the bonus questions are not the last two`);
   ok(paper.every((p, i) => p.examNo === i + 1), `${name}: the questions are not numbered 1 to 22`);
   ok(new Set(paper.map((p) => p.given)).size === 22, `${name}: a question repeats`);
-  // the same paper every time it is opened
+  // fresh numbers at every sitting: the second paper is not the first one again
   const again = W.buildMatchFor('y7frac', exams[e].id);
-  ok(again.map((p) => p.given + p.answer).join('|') === paper.map((p) => p.given + p.answer).join('|'), `${name}: a different paper the second time`);
-  // and Math.random is handed back afterwards
+  ok(again.filter((p, i) => p.given === paper[i].given).length <= 4, `${name}: the same paper came back on the second sitting`);
+  ok(again.length === 22 && again.every((p, i) => i >= 20 || KIND[i].test(p.given)), `${name}: the second sitting does not follow the blueprint`);
   ok(new Set([Math.random(), Math.random(), Math.random()]).size === 3, `${name}: left Math.random seeded`);
   paper.forEach((p, i) => {
     const q = `${name} Q${i + 1}`, st = p.steps[0];
@@ -137,10 +137,44 @@ papers.forEach((paper, e) => {
 // shadow papers: sitting one must not teach the answers to another
 for (let a = 0; a < papers.length; a++) for (let b = a + 1; b < papers.length; b++) {
   const shared = papers[a].filter((p) => papers[b].some((q) => q.given === p.given)).length;
-  ok(shared <= 1, `${exams[a].name} and ${exams[b].name} share ${shared} questions`);
+  ok(shared <= 4, `${exams[a].name} and ${exams[b].name} share ${shared} questions`);
   const kind = (p) => String(p.sig).replace(/^un:/, '').split(':').slice(0, 2).join(':').replace(/^(cy|fe|pe|la|st|cp|ra|ch):.*/, '$1');
   ok(kind(papers[a][20]) !== kind(papers[b][20]) && kind(papers[a][21]) !== kind(papers[b][21]), `${exams[a].name} and ${exams[b].name} have the same kind of bonus problem`);
 }
+// a seeded paper (for a printed mock) is the same every time, and hands Math.random back
+const mock = () => W.examPaper({ seed: 42, main: Array(20).fill(() => W.mixedPM()), bonus: [W._fracPS2[1], W._fracPS2[9]], bare: (p) => W.examFrom(p) }).map((p) => p.given).join('|');
+ok(mock() === mock(), 'a seeded paper changed between two builds');
+ok(new Set([Math.random(), Math.random(), Math.random()]).size === 3, 'a seeded paper left Math.random seeded');
+
+// ---- 4. the five lessons: ten questions, in the order the lesson climbs, and every old level still reachable
+const LESSONS = { 'y7-les1': [/Fill in|Find b/, /Fill in|Find b/, /lowest terms/, /lowest terms/, /lowest terms/, /Put in order/, /Put in order/, /Put in order/, /decimal|as a fraction/, /decimal|as a fraction/],
+  'y7-les3': Array(10).fill(/ \+ /), 'y7-les4': Array(10).fill(/ − /), 'y7-les5': [/×|of /, /×|of /, / × /, / ÷ /, / ÷ /, / × /, / ÷ /, / × /, / ÷ /, / ÷ /] };
+for (const [id, kinds] of Object.entries(LESSONS)) for (let r = 0; r < 20; r++) {
+  const m = W.buildMatchFor('y7frac', id, 10);
+  ok(m.length === 10 && new Set(m.map((p) => p.sig)).size === 10, `${id}: not ten different questions`);
+  m.forEach((p, i) => ok(kinds[i].test(p.given), `${id} Q${i + 1}: "${p.given}" is out of place`));
+}
+const main = subj.levels.filter((l) => !l.drill), drills = subj.levels.filter((l) => l.drill);
+ok(main.length <= 14, `the fractions menu shows ${main.length} buttons: the point of the lessons was to keep it short`);
+ok(drills.length === 18 && subj.levels.findIndex((l) => l.drill) === main.length, 'the drill levels should all sit together after the main list');
+
+// ---- 5. Year 7 angles on the same format
+const ang = W.SUBJECTS.find((s) => s.id === 'y7ang'), angExams = ang.levels.filter((l) => l.exam);
+ok(angExams.length >= 6, `${angExams.length} angle exams: there should be six`);
+for (const l of angExams) for (let r = 0; r < 10; r++) {
+  const paper = W.buildMatchFor('y7ang', l.id);
+  ok(paper.length === 22 && paper.slice(20).every((p) => p.bonus) && paper.slice(0, 20).every((p) => !p.bonus), `angles ${l.name}: not 20 + 2`);
+  ok(new Set(paper.map((p) => p.sig || p.given)).size === 22, `angles ${l.name}: a question repeats`);
+  paper.forEach((p, i) => {
+    const q = `angles ${l.name} Q${i + 1}`, st = p.steps[0];
+    ok(p.steps.length === 1 && st.isAnswer, `${q}: not a single answer step`);
+    ok(st.pool && st.pool.length >= 3 && st.pool.filter((v) => st.check(v).correct).length === 1, `${q}: not exactly one right option out of three or more`);
+    ok((st.hint || '').includes(String(p.answer)), `${q}: the hint does not give the answer`);
+    ok(i < 2 || !!p.diagram, `${q}: "${p.given}" has lost its diagram`);
+    ok(i < 20 || /Find x|Work out x/.test(p.given), `${q}: a bonus question should be a multi-step one`);
+  });
+}
+
 // the format refuses anything that is not 20 + 2
 let threw = false; try { W.examPaper({ seed: 1, main: [], bonus: [] }); } catch (e) { threw = true; }
 ok(threw, 'examPaper accepted a paper that is not 20 + 2');

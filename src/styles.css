@@ -554,3 +554,9 @@ button.build:hover { opacity: .85; }
 .m-note { font-size: .74rem; opacity: .75; margin: 8px 0 0; }
 .mastery.in-modal { text-align: left; margin-top: 10px; color: inherit; }
 .mastery.in-modal .m-sec { background: rgba(0,0,0,.06); border-color: rgba(0,0,0,.15); }
+
+/* ---------- drill drawer: single-skill levels, out of the way until wanted ---------- */
+.drill-drawer { flex-basis: 100%; width: 100%; margin-top: 10px; background: rgba(0,0,0,.16); border-radius: 12px; padding: 8px 12px; }
+.drill-drawer > summary { cursor: pointer; font-weight: 700; padding: 6px 2px; list-style-position: inside; }
+.drill-drawer[open] { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.drill-drawer[open] > summary, .drill-drawer .lvl-group { flex-basis: 100%; }

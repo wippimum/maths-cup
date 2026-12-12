@@ -25,8 +25,8 @@
 
    THE EXAM (y7ExamPaper) follows the format in unaided.js: 20 questions that climb in
    the order the worksheet climbs, then 2 bonus problem-solving questions, every one
-   bare (see examFrom in year7.js). Paper k is seeded, so Exam 3 is the same paper every
-   time it is opened and different from the other five. */
+   bare (see examFrom in year7.js). Every sitting draws fresh numbers. The six papers share
+   the blueprint and differ in their bonus problems and in question 20. */
 (function (root) {
   const W = root.WAC || require('./topics.js');
   const pickStep = W._pickStep, buildStep = W._buildStep, numberPool = W._numberPool, shuffle = W._shuffle;
@@ -539,7 +539,7 @@
   const PAPERS = 6;
   function y7ExamPaper(k) {
     const i = ((k - 1) % PAPERS + PAPERS) % PAPERS;
-    return T().examPaper({ seed: 7700 + 131 * (i + 1), main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]], bare: (p) => T().examFrom(p) });
+    return T().examPaper({ main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]], bare: (p) => T().examFrom(p) });
   }
 
   const api = { mixedPM, mixedPMq, advMulDiv, advQ, advSheet, sheet4, sheet5, fracProblems1, fracProblems2, y7ExamPaper,
