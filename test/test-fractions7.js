@@ -4,7 +4,7 @@
    Run: node test/test-fractions7.js */
 const path = '../src/';
 const W = {};
-for (const f of ['numbers', 'format', 'fraction', 'explanations', 'figures', 'steps', 'topics', 'unaided', 'year7', 'fracexam7', 'algebra7', 'sequences7']) Object.assign(W, require(path + f + '.js'));
+for (const f of ['numbers', 'format', 'fraction', 'explanations', 'figures', 'steps', 'topics', 'unaided', 'year7', 'fracexam7', 'algebra7', 'sequences7', 'equations7']) Object.assign(W, require(path + f + '.js'));
 const REPS = Number(process.env.REPS || 300);
 let checks = 0, fails = 0; const seen = new Set();
 const ok = (c, m) => { checks++; if (!c) { fails++; if (!seen.has(m) && seen.size < 30) { seen.add(m); console.log('  ✗ ' + m); } } };

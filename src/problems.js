@@ -986,6 +986,38 @@
       { id: 'seq7-isin', group: 'Drill · is it in the sequence?', drill: true, name: 'Is 97 a term?', badge: '❓', generate: () => T.seqIsIn() },
       { id: 'seq7-pic', group: 'Drill · is it in the sequence?', drill: true, name: 'Stick patterns', badge: '🧱', generate: () => T.seqPicture() },
     ] },
+    // Year 7 Topic 7: Linear equations. The balance method from the class book, then forming
+    // equations from angles on parallel lines, shapes and words. See equations7.js.
+    { id: 'y7eq', year: 7, name: 'Linear equations: solve, both sides, form', icon: '⚖️', blurb: 'Topic 7. Five lessons, ten guided problems, then six exams of 20 questions + 2 bonus. Single skills are in the drill drawer.', levels: [
+      LESSON('eq7-les1', 'Lessons · ten questions, easy to hard', 'Lesson 1: one-step equations', '1️⃣',
+        [() => T.eqOne('add'), () => T.eqOne('add'), () => T.eqOne('sub'), () => T.eqOne('sub'), () => T.eqOne('mul'), () => T.eqOne('mul'), () => T.eqOne('div'), () => T.eqOne('div'), () => T.eqOne('neg'), () => T.eqOne('flip')]),
+      LESSON('eq7-les2', 'Lessons · ten questions, easy to hard', 'Lesson 2: two-step equations', '2️⃣',
+        [() => T.eqTwo('plus'), () => T.eqTwo('plus'), () => T.eqTwo('minus'), () => T.eqTwo('minus'), () => T.eqTwo('rev'), () => T.eqTwo('div'), () => T.eqTwo('div'), () => T.eqTwo('neg'), () => T.eqTwo('take'), () => T.eqTwo('half')]),
+      LESSON('eq7-les3', 'Lessons · ten questions, easy to hard', 'Lesson 3: brackets, and checking a solution', '🧮',
+        [() => T.eqBracket('pos'), () => T.eqBracket('pos'), () => T.eqBracket('pos'), () => T.eqBracket('neg'), () => T.eqBracket('neg'), () => T.eqBracket('neg'), () => T.eqCheck(), () => T.eqCheck(), () => T.eqCheck(), () => T.eqCheck()]),
+      LESSON('eq7-les4', 'Lessons · ten questions, easy to hard', 'Lesson 4: unknowns on both sides', '⚖️',
+        [() => T.eqBoth('pos'), () => T.eqBoth('pos'), () => T.eqBoth('pos'), () => T.eqBoth('mix'), () => T.eqBoth('mix'), () => T.eqBoth('small'), () => T.eqBoth('small'), () => T.eqBoth('negx'), () => T.eqBoth('br'), () => T.eqBoth('br2')]),
+      LESSON('eq7-les5', 'Lessons · ten questions, easy to hard', 'Lesson 5: forming equations', '✍️',
+        [() => T.eqThink('mul'), () => T.eqThink('mulsub'), () => T.eqThink('br'), () => T.eqThink('div'), () => T.eqAngle('corresponding'), () => T.eqAngle('alternate'), () => T.eqAngle('cointerior'), () => T.eqPerimeter('tri'), () => T.eqWord('taxi'), () => T.eqWord('ages')]),
+      { id: 'eq7-ps', group: 'Problem solving · step by step', name: 'Problems 1–10: angles, perimeters, taxis, ages', badge: '🧩', generate: () => T.eqProblems() },
+      ...[1, 2, 3, 4, 5, 6].map((k) => EXAM('eq7', k, (n) => T.eqExamPaper(n), 'Exams · no steps, just the answer')),
+      { id: 'eq7-one', group: 'Drill · unknown on one side', drill: true, name: 'One step: x + 7 = 12, x − 4 = 9', badge: '➕', generate: () => T.eqOne(pick(['add', 'sub'])) },
+      { id: 'eq7-one2', group: 'Drill · unknown on one side', drill: true, name: 'One step: 5x = 35, x/4 = 6', badge: '✖️', generate: () => T.eqOne(pick(['mul', 'div'])) },
+      { id: 'eq7-one3', group: 'Drill · unknown on one side', drill: true, name: 'Negative answers, letter on the right', badge: '±', generate: () => T.eqOne(pick(['neg', 'flip'])) },
+      { id: 'eq7-two', group: 'Drill · unknown on one side', drill: true, name: 'Two steps: 3x + 5 = 20, 4x − 7 = 13', badge: '2️⃣', generate: () => T.eqTwo(pick(['plus', 'minus', 'rev'])) },
+      { id: 'eq7-two2', group: 'Drill · unknown on one side', drill: true, name: 'Two steps: x/3 + 2 = 6', badge: '➗', generate: () => T.eqTwo('div') },
+      { id: 'eq7-take', group: 'Drill · unknown on one side', drill: true, name: 'The minus ones: 20 − 3x = 8', badge: '➖', generate: () => T.eqTwo('take') },
+      { id: 'eq7-hard', group: 'Drill · unknown on one side', drill: true, name: 'Negative and decimal answers', badge: '🔟', generate: () => T.eqTwo(pick(['neg', 'half'])) },
+      { id: 'eq7-br', group: 'Drill · unknown on one side', drill: true, name: 'Brackets: 3(x + 4) = 27', badge: '🧮', generate: () => T.eqBracket() },
+      { id: 'eq7-check', group: 'Drill · unknown on one side', drill: true, name: 'Check a solution by substituting', badge: '✅', generate: () => T.eqCheck() },
+      { id: 'eq7-both', group: 'Drill · unknowns on both sides', drill: true, name: 'Both sides: 5x + 3 = 2x + 18', badge: '⚖️', generate: () => T.eqBoth(pick(['pos', 'pos', 'mix'])) },
+      { id: 'eq7-both2', group: 'Drill · unknowns on both sides', drill: true, name: 'Both sides: 2x + 15 = 5x + 3, 4x + 1 = 22 − 3x', badge: '🔁', generate: () => T.eqBoth(pick(['small', 'negx'])) },
+      { id: 'eq7-both3', group: 'Drill · unknowns on both sides', drill: true, name: 'Both sides with brackets', badge: '🧱', generate: () => T.eqBoth(pick(['br', 'br2'])) },
+      { id: 'eq7-think', group: 'Drill · forming equations', drill: true, name: 'I think of a number', badge: '💭', generate: () => T.eqThink() },
+      { id: 'eq7-ang', group: 'Drill · forming equations', drill: true, name: 'Angles on parallel lines: (x + 25)° and 70°', badge: '📐', generate: () => (Math.random() < 0.75 ? T.eqAngle() : T.eqAngleBoth()) },
+      { id: 'eq7-shape', group: 'Drill · forming equations', drill: true, name: 'Perimeters, equal sides, angles in a triangle', badge: '🔺', generate: () => pick([() => T.eqPerimeter(), () => T.eqEqualSides(), () => T.eqShapeAngles()])() },
+      { id: 'eq7-word', group: 'Drill · forming equations', drill: true, name: 'Word problems', badge: '🗣️', generate: () => T.eqWord() },
+    ] },
     // Year 7 Topic 5 geometry (KS3), two tiles. Every question is cut into one-move steps:
     // which shape, which reason, equal or 180, then the number. See geometry7.js.
     { id: 'y7ang', year: 7, name: 'Angles & Parallel Lines', icon: '📐', blurb: 'Topic 5. Revision = the lesson in his book (notes, F/Z/C card, class worksheets). Homework = the Parallel Lines sheet, question by question.', levels: [
