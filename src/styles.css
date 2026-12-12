@@ -139,6 +139,9 @@ main { max-width: 720px; margin: 18px auto; padding: 0 14px 60px; }
 .match-dots .dot.bonus.done, .match-dots .dot.bonus.current { color: #10231a; }
 .score-bonus { font-size: 1.05rem; margin: 2px 0 6px; }
 .score-missed { opacity: .9; margin: 0 0 8px; }
+.score-topics { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 0 0 8px; font-size: .9rem; }
+.score-topics span { padding: 3px 9px; border-radius: 999px; background: #e3f4e8; color: #14532d; white-space: nowrap; }
+.score-topics .miss { background: #fde9b8; color: #5b3a00; font-weight: 700; }
 .exam-help { background: rgba(244,196,48,.18); border-left: 4px solid #f4c430; padding: 6px 10px; border-radius: 6px; margin: 0 0 8px; font-size: .9rem; }
 
 /* ---------- problem card ---------- */

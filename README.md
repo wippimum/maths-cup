@@ -168,6 +168,8 @@ works every answer out a second way, and counts the sticks the drawing code draw
 
 **Shape names are written, not chosen (build 70).** In the Quadrilaterals exams, and wherever those questions appear in a mixed paper, the name of a shape is typed on the keyboard (`typeWord`, kind `word` in `src/unaided.js`). Capitals and a leading "a" are forgiven; spelling is not. A near miss of any known shape name gets "check the spelling", a correctly spelt wrong shape gets "not that shape", and neither message says which name is right. Always, sometimes, never and true or false stay as choices, as they are on paper. Typed answers in that tile rise from 55% to 82%.
 
+**Fixes found while sitting the papers (build 71).** The summary of a mixed paper now shows the score per topic and names the two weakest to revise first; each question carries the topic it came from. On the parallel-line drawings, a wide label such as (8x − 47)° used to be centred on the angle's bisector, so it could lie across the corner, sit between two arcs with no clear owner, or run off the edge. It now starts just outside its own arc and runs away from the corner, is kept inside the drawing, and shows its brackets. The answer box also turns off iOS autocorrect, so a typed shape name is not rewritten. A sweep of every Year 7 level (25 sittings each) for broken text, repeated options and sign slips found nothing else.
+
 Fractions gained the last two things on the school's list in the same build: reciprocals
 (of a fraction, a whole number, a mixed number) and division where one side is a whole number.
 
