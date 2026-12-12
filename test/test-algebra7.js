@@ -45,8 +45,8 @@ function steps(p, name) {
   ok(last.check(last.pool ? (typeof last.pool[0] === 'number' ? Number(p.answer) : String(p.answer)) : String(p.answer)).correct, `${name}: the last step rejects ${p.answer} ("${p.given}")`);
   ok((last.longWay || '').includes('='), `${name}: no worked chain`);
 }
-const num = (s) => Number(String(s).replace('−', '-'));
-const assign = (g) => Object.fromEntries([...g.matchAll(/\b([a-z]) = (−?[\d.]+)/g)].map((m) => [m[1], num(m[2])]));
+const num = (s) => { const t = String(s).replace('−', '-'), f = t.match(/^(-?\d+)\/(\d+)$/); return f ? f[1] / f[2] : Number(t); };
+const assign = (g) => Object.fromEntries([...g.matchAll(/\b([a-z]) = (−?[\d.]+(?:\/\d+)?)/g)].map((m) => [m[1], num(m[2])]));
 
 // ---- the truth of a question from its own words
 function truth(p) {
@@ -87,6 +87,8 @@ const GENS = { algProduct1: () => W.algProduct(1), algProduct2: () => W.algProdu
   substitute: () => W.substitute(false), substituteNeg: () => W.substitute(true), substituteHarder: W.substituteHarder };
 for (let i = 0; i < REPS; i++) {
   for (const [name, gen] of Object.entries(GENS)) { const p = gen(); if (!/^substitute/.test(name)) steps(p, name); truth(p); }
+  for (const kd of W._algSubNegKinds) { const p = W.algSubNeg(kd); steps(p, `neg:${kd}`); truth(p); }
+  for (const kd of W._algSubFracKinds) { const p = W.algSubFrac(kd); steps(p, `frac:${kd}`); truth(p); }
   for (const kd of W._algWordKinds) { const p = W.algWords(kd); steps(p, `words:${kd}`); truth(p); }
   for (const t of [1, 2, 3, 4, 5]) {
     const p = W.algCollect(t), last = p.steps[p.steps.length - 1]; truth(p); steps(p, `collect ${t}`);
@@ -115,7 +117,7 @@ for (const [id, kinds] of Object.entries(LESSONS)) for (let r = 0; r < 20; r++) 
 const ps = W.buildMatchFor('y7alg', 'alg7-ps', 10);
 ok(ps.length === 10 && new Set(ps.map((p) => String(p.sig).split(':').slice(0, 2).join(':'))).size >= 9, 'the ten problems are not ten different kinds');
 const main = subj.levels.filter((l) => !l.drill), drills = subj.levels.filter((l) => l.drill);
-ok(main.length <= 12 && drills.length === 12 && subj.levels.findIndex((l) => l.drill) === main.length, `menu: ${main.length} main buttons, ${drills.length} drills`);
+ok(main.length <= 12 && drills.length === 13 && subj.levels.findIndex((l) => l.drill) === main.length, `menu: ${main.length} main buttons, ${drills.length} drills`);
 for (const l of subj.levels) { const m = W.buildMatchFor('y7alg', l.id, l.len || 10); ok(m.length === (l.len || 10), `${l.id}: a match of ${m.length}`); }
 
 // every Year 7 tile needs its short name in app.js, or the menu prints "undefined"
