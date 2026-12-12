@@ -38,7 +38,7 @@ for (let th = 31; th < 150; th += 6) G.KEYS.forEach((a) => G.KEYS.forEach((b) =>
 }));
 
 // 2. measure every numeric drawing
-const DRAWN = ['angFacts', 'angTriangle', 'parOne', 'parChain', 'parTriangle', 'quadAngles', 'quadSpecial'];
+const DRAWN = ['angFacts', 'angTriangle', 'parOne', 'parChain', 'parTriangle', 'quadAngles', 'quadSpecial', 'parReflex'];
 DRAWN.forEach((k) => {
   for (let i = 0; i < REPS; i++) {
     const p = W[k]();
@@ -176,6 +176,37 @@ eq(Object.keys(G.LESSON).sort(), ['isosceles trapezium', 'kite', 'parallelogram'
 for (let i = 0; i < REPS; i++) {
   const p = W.angNotation();
   ok(p.steps[0].check(p.given.match(/∠(.)(.)(.)/)[2]).correct, 'the corner is the middle letter');
+}
+
+// build 68: trapeziums, a reflex angle first, and the six Quadrilaterals exams
+for (let i = 0; i < REPS; i++) {
+  let p = W.quadSpecial('trap'), m = p.sig.match(/^tz:(\d+),(\d+)$/);
+  ok(m && num(p.answer) === 180 - +m[2] && p.steps.some((s) => s.resultText === `x = ${180 - +m[1]}°`) && /trapezium/.test(p.given), `trapezium ${p.sig} claims ${p.answer}`);
+  p = W.quadSpecial('righttrap'); m = p.sig.match(/^tzr:(\d+)$/);
+  ok(m && num(p.answer) === 180 - +m[1] && /right angle/.test(p.given), `right trapezium ${p.sig} claims ${p.answer}`);
+  p = W.parReflex(); m = p.sig.match(/^prx:(\w{3})(\w{3}):(\d+):/);
+  const y = p.steps.find((s) => s.key === 'y');
+  ok(m && y && /^y = \d+°$/.test(y.resultText) && num(p.answer) > 0 && num(p.answer) < 180 && p.steps.length === 4 && /360/.test(p.steps[0].resultText), `reflex ${p.sig}`);
+  if (m && y) { const yv = +y.resultText.match(/\d+/)[0], r = G.relation(m[1], m[2]), x = num(p.answer); ok(['cointerior', 'straight'].includes(r) ? x + yv === 180 : x === yv, `reflex ${p.sig}: y = ${yv}, x = ${x}, ${r}`); ok(p.diagram.includes(`${360 - yv}°`), `reflex ${p.sig}: the reflex angle ${360 - yv}° is not drawn`); }
+}
+{
+  const P = require(path + 'problems.js'), subj = P.SUBJECTS.find((s) => s.id === 'y7shape'), exams = subj.levels.filter((l) => /^s7-exam/.test(l.id));
+  eq(exams.map((l) => l.id), [1, 2, 3, 4, 5, 6].map((k) => `s7-exam${k}`), 'six Quadrilaterals exams');
+  const SELF = /^Which shape is this\?|^Name this quadrilateral|How many lines of symmetry|order of rotational symmetry|“.+”|Find (the missing angle )?[a-z]\b/;
+  for (const l of exams) for (let r = 0; r < 12; r++) {
+    const paper = P.buildMatchFor('y7shape', l.id);
+    ok(paper.length === 22 && paper.slice(20).every((p) => p.bonus) && paper.slice(0, 20).every((p) => !p.bonus), `${l.name}: not 20 + 2`);
+    ok(new Set(paper.map((p) => p.sig)).size === 22, `${l.name}: a question repeats`);
+    ok(paper.filter((p) => p.steps[0].typed).length >= 10, `${l.name}: fewer than ten typed answers`);
+    paper.forEach((p, i) => {
+      const st = p.steps[0], q = `${l.name} Q${i + 1} "${p.given}"`;
+      ok(p.steps.length === 1 && st.isAnswer, `${q}: not one answer step`);
+      ok(SELF.test(p.given), `${q}: the question does not say what to find`);
+      if (st.typed) ok(st.check([String(p.answer).replace('°', '')]).correct || st.check(String(p.answer).replace('°', '')).correct, `${q}: typing ${p.answer} is refused`);
+      else { ok(st.pool.length >= 3 && st.pool.filter((v) => st.check(v).correct).length === 1 && st.check(p.answer).correct, `${q}: not exactly one right option, the stated answer, in [${st.pool.join(' | ')}]`); }
+      if (/“/.test(p.given) && /Which quadrilateral am I/.test(p.given)) ok((p.given.match(/“/g) || []).length >= 2 && st.pool.length >= 5, `${q}: clues missing`);
+    });
+  }
 }
 
 console.log(`\n${checks} checks, ${fails} failure(s)`);

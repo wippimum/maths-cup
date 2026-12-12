@@ -69,6 +69,12 @@ function steps(p, name) {
 function truth(p) {
   const g = p.given, sig = String(p.sig).replace(/^un:/, ''), A = p.answer, n = nums(g); let m;
   const claim = (c) => ok(c, `"${g}" claims ${A}`);
+  if (/^gen:/.test(sig)) {
+    m = g.match(/^The first term of a sequence is (−?[\d.]+)\. The term-to-term rule is “(add|subtract|multiply by) ([\d.]+)”/);
+    const t = [num(m[1])], v = num(m[3]); while (t.length < 5) { const l = t[t.length - 1]; t.push(Math.round((m[2] === 'add' ? l + v : m[2] === 'subtract' ? l - v : l * v) * 10) / 10); }
+    const got = String(A).split(', ').map(num);
+    return claim(got.length === 5 && got.every((q, i) => near(q, t[i])) && p.steps[p.steps.length - 1].pool.length === 4);
+  }
   if (/^nx:/.test(sig)) return claim(near(read(seqOf(g)).next, num(A)));
   if (/^ms:/.test(sig)) {
     const cells = g.split(':').pop().split(',').map((x) => x.trim()), known = cells.map((c, i) => [i, c]).filter(([, c]) => /\d/.test(c)).map(([i, c]) => [i, num(c)]);
@@ -152,8 +158,8 @@ ok(W._seqProblems.length === 10, 'there should be ten guided problems');
 // ---- 4. the menu: five lessons in order, the problems, six exams, drills after the main list
 const subj = W.SUBJECTS.find((s) => s.id === 'y7seq');
 ok(!!subj && subj.year === 7, 'no Year 7 sequences tile');
-const NX = /^Write down the next/, FF = /Find the first/, TM = /Work out the \d+/, NT = /^Find the nth term/, PS = /Which term/, IN = /Is −?\d+ a term/, PIC = /made from sticks/;
-const LESSONS = { 'seq7-les1': [NX, NX, NX, NX, NX, NX, NX, NX, /marked \?/, /marked \?/], 'seq7-les2': [NX, NX, NX, NX, NX, /square number/, /cube number/, /triangular number/, /^Is this sequence/, /^Is this sequence/],
+const GN = /^The first term of a sequence is .* Write down the first five terms\.$/, NX = /^Write down the next/, FF = /Find the first/, TM = /Work out the \d+/, NT = /^Find the nth term/, PS = /Which term/, IN = /Is −?\d+ a term/, PIC = /made from sticks/;
+const LESSONS = { 'seq7-les1': [GN, GN, GN, NX, NX, NX, NX, NX, /marked \?/, /marked \?/], 'seq7-les2': [NX, NX, NX, NX, NX, /square number/, /cube number/, /triangular number/, /^Is this sequence/, /^Is this sequence/],
   'seq7-les3': [FF, FF, FF, TM, TM, TM, TM, FF, FF, TM], 'seq7-les4': Array(10).fill(NT), 'seq7-les5': [PS, PS, PS, IN, IN, IN, PIC, PIC, PIC, PIC] };
 for (const [id, kinds] of Object.entries(LESSONS)) for (let r = 0; r < 20; r++) {
   const m = W.buildMatchFor('y7seq', id, 10);
@@ -163,7 +169,7 @@ for (const [id, kinds] of Object.entries(LESSONS)) for (let r = 0; r < 20; r++) 
 const ps = W.buildMatchFor('y7seq', 'seq7-ps', 10);
 ok(ps.length === 10 && new Set(ps.map((p) => String(p.sig).split(':').slice(0, 2).join(':'))).size === 10, 'the ten problems are not ten different kinds');
 const main = subj.levels.filter((l) => !l.drill), drills = subj.levels.filter((l) => l.drill);
-ok(main.length === 12 && drills.length === 15 && subj.levels.findIndex((l) => l.drill) === main.length, `menu: ${main.length} main buttons, ${drills.length} drills`);
+ok(main.length === 12 && drills.length === 16 && subj.levels.findIndex((l) => l.drill) === main.length, `menu: ${main.length} main buttons, ${drills.length} drills`);
 ok(new Set(subj.levels.map((l) => l.id)).size === subj.levels.length, 'a level id repeats');
 for (const l of subj.levels) { const m = W.buildMatchFor('y7seq', l.id, l.len || 10); ok(m.length === (l.len || 10), `${l.id}: a match of ${m.length}`); m.forEach((p) => truth(p)); }
 const appSrc = require('fs').readFileSync(require('path').join(__dirname, '../src/app.js'), 'utf8');
@@ -172,7 +178,7 @@ ok(/\by7seq: '/.test(appSrc), 'app.js has no short name for the sequences tile')
 // ---- 5. the six exams
 const exams = subj.levels.filter((l) => l.exam);
 ok(exams.length === 6, `${exams.length} exams: there should be six`);
-const KIND = [NX, NX, NX, /marked \?/, NX, NX, /number\?|called/, /^Is this sequence/, /^Is this sequence/, FF, TM, TM, /n²|n\(n/, NT, NT, NT, NT, PS, IN, PIC];
+const KIND = [GN, NX, NX, /marked \?/, NX, NX, /number\?|called/, /^Is this sequence/, /^Is this sequence/, FF, TM, TM, /n²|n\(n/, NT, NT, NT, NT, PS, IN, PIC];
 for (const l of exams) for (let r = 0; r < Math.max(5, REPS / 20); r++) {
   const paper = W.buildMatchFor('y7seq', l.id);
   ok(paper.length === 22 && l.len === 22 && paper.slice(20).every((p) => p.bonus) && paper.slice(0, 20).every((p) => !p.bonus), `${l.name}: not 20 + 2`);

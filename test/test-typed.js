@@ -85,7 +85,7 @@ st = typed('Write a formula for the cost C', 'C = 5h + 25'); right(st, 'C = 5h +
 st = typed('Simplify 3x − 2x', 'x'); right(st, 'x', '1x'); wrong(st, 'x', '2x', 'y', 'x²');
 
 // ---- every exam of every Year 7 tile
-const TILES = { y7frac: /^y7-exam/, y7alg: /^alg7-exam/, y7seq: /^seq7-exam/, y7est: /^est7-exam/, y7eq: /^eq7-exam/, y7num: /^num7-exam/, y7ang: /^a7-exam/ };
+const TILES = { y7frac: /^y7-exam/, y7alg: /^alg7-exam/, y7seq: /^seq7-exam/, y7est: /^est7-exam/, y7eq: /^eq7-exam/, y7num: /^num7-exam/, y7ang: /^a7-exam/, y7shape: /^s7-exam/ };
 const WORDY = /[a-zA-Z]{4,}|[∥∠…()=×]|^[a-z]$/, ASKS_WHICH = /^which\b|which (of|one|statement)/i;
 const share = {};
 for (const [subj, re] of Object.entries(TILES)) {
@@ -109,7 +109,7 @@ for (const [subj, re] of Object.entries(TILES)) {
     }
   }
   share[subj] = `${Math.round(100 * ty / all)}%`;
-  ok(ty / all >= (subj === 'y7ang' ? 0.6 : 0.8), `${subj}: only ${share[subj]} of exam answers are typed`);
+  ok(ty / all >= (subj === 'y7shape' ? 0.5 : subj === 'y7ang' ? 0.6 : 0.8), `${subj}: only ${share[subj]} of exam answers are typed`);
 }
 console.log('typed share of exam answers: ' + Object.entries(share).map(([k, v]) => `${k} ${v}`).join(', '));
 console.log(`${checks} checks, ${fails} failure(s)`);

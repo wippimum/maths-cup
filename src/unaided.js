@@ -232,6 +232,7 @@
   function keysFor(kind, A) {
     if (kind === 'num') return { keys: [...DIGITS, '−', '0', '.'], cols: 3 };
     if (kind === 'frac') return { keys: [...DIGITS, '/', '0', SPACE], cols: 3 };
+    if (kind === 'list' && /\./.test(A)) return { keys: ['7', '8', '9', COMMA, '4', '5', '6', '−', '1', '2', '3', '.', '0'], cols: 4 };
     if (kind === 'list') return { keys: [...DIGITS, COMMA, '0', /\//.test(A) ? '/' : '−'], cols: 3 };
     if (kind === 'primes') return { keys: [...DIGITS, '×', '0', POW('²'), POW('³'), POW('⁴'), POW('⁵')], cols: 3 };
     const letters = [...new Set((A.replace(/^[A-Z] = /, '').match(/[a-z]/g) || []))].sort(), lead = (A.match(/^([A-Z]) = /) || [])[1];

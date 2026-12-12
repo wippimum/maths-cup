@@ -77,6 +77,7 @@ function truth(p) {
     return claim(mine > 0 && mine < 180 && (rel === 'cointerior' ? mine + v1 === 180 : mine === v1) && mine === G.valueOf(M.theta, M.xk));
   }
   if (/^ab:/.test(sig)) { const a = p.algebra, rel = G.relation(a.g, a.x), v1 = a.a * x + a.b, v2 = a.c * x + a.d; return claim(/<svg/.test(p.diagram) && v1 === G.valueOf(a.theta, a.g) && v2 === G.valueOf(a.theta, a.x) && (['cointerior', 'straight'].includes(rel) ? v1 + v2 === 180 : v1 === v2)); }
+  if (/^az:/.test(sig)) { const a = p.algebra, rel = G.relation(a.g, a.x), v1 = a.a * a.x0 + a.b, v2 = a.c * a.x0 + a.d; return claim(/<svg/.test(p.diagram) && x === v1 && v1 === G.valueOf(a.theta, a.g) && v2 === G.valueOf(a.theta, a.x) && (['cointerior', 'straight'].includes(rel) ? v1 + v2 === 180 : v1 === v2) && /size, in degrees, of the angle marked \(/.test(g) && p.steps[p.steps.length - 1].isAnswer); }
   if (/^as:/.test(sig)) { const a = p.algebra; return claim(/<svg/.test(p.diagram) && a.parts.reduce((s, q) => s + q[0] * x + q[1], 0) === a.total && [180, 360].includes(a.total)); }
   if (/^pm:/.test(sig)) {
     const M = p.eqMeta, P = n[n.length - 1], tot = M.sides.reduce((s, q) => s + q[0] * x + q[1], 0);

@@ -438,13 +438,49 @@
   let pi = 0;
   const algProblems = () => PROBLEMS[pi++ % PROBLEMS.length]();
 
+  // ============================================================ substitution: a negative squared, a negative in a product
+  // The class notebook has (−4)² = 16 corrected in red: the square of a negative is positive.
+  const NEG_KINDS = ['sq', 'ksq', 'axby2', 'abc'];
+  function algSubNeg(kind) {
+    const kd = kind || pick(NEG_KINDS);
+    if (kd === 'abc') {
+      const a = rand(2, 5), b = rand(2, 4), c = -rand(2, 5), k = rand(2, 4), ab = a * b, abc = ab * c, v = k * abc;
+      return finish(`sn:abc:${k},${a},${b},${c}`, `If a = ${a}, b = ${b} and c = ${n2(c)}, find the value of  ${k}abc`, v, [
+        nStep({ key: 'ab', prompt: `${k}abc means ${k} × a × b × c. Start with the letters: a × b = ${a} × ${b} = ?`, answer: ab, wrongs: [a + b, ab + a], expr: `${a} × ${b}`, hint: `${a} × ${b} = ${ab}.`, why: `Letters written side by side are multiplied, so ${k}abc is four things multiplied together. Take them two at a time.`, resultText: `ab = ${ab}` }),
+        nStep({ key: 'abc', prompt: `Now times c:  ${ab} × ${br(c)} = ?`, answer: abc, wrongs: [-abc, ab + c, ab - c], expr: `${ab} × ${br(c)}`, hint: `${ab} × ${br(c)} = ${n2(abc)}.`, why: `A positive times a negative is negative. Keep c in brackets so its sign travels with it.`, resultText: `abc = ${n2(abc)}` }),
+        nStep({ key: 'ans', prompt: `Last, the number in front:  ${k} × ${br(abc)} = ?`, answer: v, wrongs: [-v, k + abc, abc], expr: `${k} × ${br(abc)}`, hint: `${k} × ${br(abc)} = ${n2(v)}.`, why: `One negative in a product makes the whole product negative.`, resultText: `${k}abc = ${n2(v)}` }),
+      ], [`${k}abc`, `= ${k} × ${a} × ${b} × ${br(c)}`, `= ${k} × ${br(abc)}`, `= ${n2(v)}`]);
+    }
+    const y = -rand(2, 9), sq = y * y, L = kd === 'axby2' ? 'y' : pick(['x', 'n', 'p']);
+    const s1 = nStep({ key: 'sq', prompt: `Powers first. ${L}² means ${L} × ${L}. With ${L} = ${n2(y)}:  ${br(y)} × ${br(y)} = ?`, answer: sq, wrongs: [-sq, 2 * y, -2 * y], expr: `${br(y)} × ${br(y)}`, hint: `${br(y)} × ${br(y)} = ${sq}.`,
+      why: `A negative times a negative is positive, so the square of a negative number is always positive. Put the value in brackets, ${br(y)}², so the minus sign is squared too. ${n2(-sq)} is the classic slip.`, resultText: `${L}² = ${sq}` });
+    if (kd === 'sq') {
+      const c = rand(1, 12), plus = Math.random() < 0.5, v = plus ? sq + c : sq - c, e = `${L}² ${plus ? '+' : MI} ${c}`;
+      return finish(`sn:sq:${L},${y},${plus ? c : -c}`, `If ${L} = ${n2(y)}, find the value of  ${e}`, v, [s1,
+        nStep({ key: 'ans', prompt: `Now ${e} = ${sq} ${plus ? '+' : MI} ${c} = ?`, answer: v, wrongs: [plus ? -sq + c : -sq - c, plus ? 2 * y + c : 2 * y - c], expr: `${sq} ${plus ? '+' : MI} ${c}`, hint: `${sq} ${plus ? '+' : MI} ${c} = ${n2(v)}.`, why: `The power is worked out before the ${plus ? 'addition' : 'subtraction'}.`, resultText: `${e} = ${n2(v)}` }),
+      ], [e, `= ${br(y)}² ${plus ? '+' : MI} ${c}`, `= ${sq} ${plus ? '+' : MI} ${c}`, `= ${n2(v)}`]);
+    }
+    if (kd === 'ksq') {
+      const k = rand(2, 5), v = k * sq;
+      return finish(`sn:ksq:${L},${k},${y}`, `If ${L} = ${n2(y)}, find the value of  ${k}${L}²`, v, [s1,
+        nStep({ key: 'ans', prompt: `${k}${L}² means ${k} × ${L}². So ${k} × ${sq} = ?`, answer: v, wrongs: [-v, (k * y) * (k * y), k * y * 2], expr: `${k} × ${sq}`, hint: `${k} × ${sq} = ${v}.`, why: `The little 2 sits on the ${L} only, so square first and multiply by ${k} afterwards. Squaring ${k}${L} as a whole would be (${k}${L})² = ${(k * y) * (k * y)}, a different expression.`, resultText: `${k}${L}² = ${v}` }),
+      ], [`${k}${L}²`, `= ${k} × ${br(y)}²`, `= ${k} × ${sq}`, `= ${v}`]);
+    }
+    const a = rand(2, 5), x = rand(2, 9), b = rand(2, 4), plus = Math.random() < 0.35, t1 = a * x, t2 = b * sq, v = plus ? t1 + t2 : t1 - t2, e = `${a}x ${plus ? '+' : MI} ${b}y²`;
+    return finish(`sn:axby2:${a},${x},${plus ? b : -b},${y}`, `If x = ${x} and y = ${n2(y)}, find the value of  ${e}`, v, [s1,
+      nStep({ key: 't2', prompt: `${b}y² means ${b} × y². So ${b} × ${sq} = ?`, answer: t2, wrongs: [-t2, (b * y) * (b * y)], expr: `${b} × ${sq}`, hint: `${b} × ${sq} = ${t2}.`, why: `Only the y is squared. The ${b} multiplies afterwards.`, resultText: `${b}y² = ${t2}` }),
+      nStep({ key: 't1', prompt: `Now the first term:  ${a}x = ${a} × ${x} = ?`, answer: t1, wrongs: [a + x, a * 10 + x], expr: `${a} × ${x}`, hint: `${a} × ${x} = ${t1}.`, why: `${a}x means ${a} × x, never the digits ${a} and ${x} side by side.`, resultText: `${a}x = ${t1}` }),
+      nStep({ key: 'ans', prompt: `Put them together:  ${t1} ${plus ? '+' : MI} ${t2} = ?`, answer: v, wrongs: [plus ? t1 - t2 : t1 + t2, plus ? -v : t2 - t1], expr: `${t1} ${plus ? '+' : MI} ${t2}`, hint: `${t1} ${plus ? '+' : MI} ${t2} = ${n2(v)}.`, why: plus ? `Both terms are positive here, because y² is positive.` : `Taking a bigger number from a smaller one goes below zero: ${t2} − ${t1} = ${t2 - t1}, so the answer is ${n2(v)}.`, resultText: `${e} = ${n2(v)}` }),
+    ], [e, `= ${a} × ${x} ${plus ? '+' : MI} ${b} × ${br(y)}²`, `= ${t1} ${plus ? '+' : MI} ${b} × ${sq}`, `= ${t1} ${plus ? '+' : MI} ${t2}`, `= ${n2(v)}`]);
+  }
+
   // ============================================================ the exam: 20 + 2
   const col = (t) => () => algCollect(t);
   const EXAM_MAIN = (k) => [
     () => T().notation(), () => T().notation(), () => algProduct(1, ['ka', 'ak', 'ab', 'div']), () => algProduct(1, ['aa', 'sum', 'aaa']), () => algWords(pick(['more', 'fewer', 'twice', 'half', 'times'])),
     () => algProduct(2), col(1), col(2), col(3), () => algExpand(k % 2 ? 'coef' : 'neg'),
     col(4), col(5), () => algExpand(k % 2 ? 'term' : 'letter'), () => T().substitute(false), subPowers,
-    () => T().substituteHarder(), () => T().substitute(true), () => subFormula(pick(['v', 'A', 'P'])), () => subFormula(pick(['S', 'f', 's'])),
+    () => T().substituteHarder(), () => (k % 2 ? T().substitute(true) : algSubNeg(['axby2', 'ksq', 'abc'][(k / 2) % 3])), () => subFormula(pick(['v', 'A', 'P'])), () => subFormula(pick(['S', 'f', 's'])),
     () => algExpandSimplify(['plus', 'minus', 'lead', 'two', 'minus', 'lead'][k - 1]),
   ];
   const BONUS_A = [pTotal, pFormulaWrite, pTriPerim, pGive, () => algExpand('area'), () => algExpand('perim')];
@@ -454,7 +490,7 @@
     return T().examPaper({ typed: true, main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]] });
   }
 
-  const api = { algExpand, algExpandSimplify, _algExpandKinds: { EXPANDS, SIMPS }, algCollect, algProduct, algWords, subOne, subPowers, subFormula, algProblems, algExamPaper, pRule,
+  const api = { algSubNeg, _algSubNegKinds: NEG_KINDS, algExpand, algExpandSimplify, _algExpandKinds: { EXPANDS, SIMPS }, algCollect, algProduct, algWords, subOne, subPowers, subFormula, algProblems, algExamPaper, pRule,
     _algProblems: PROBLEMS, _algWordKinds: WORD_KINDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WAC = Object.assign(root.WAC || {}, api);
