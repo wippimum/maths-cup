@@ -294,6 +294,45 @@
       return advQ(A, B, op);
     }
   }
+  // ---- the textbook's reciprocal exercise (CGP Foundation p54-55): of a fraction, a whole number, a mixed number
+  function recip(kind) {
+    kind = kind || pick(['f', 'f', 'w', 'm', 'm']);
+    const means = which('mean', 'How do you find the reciprocal of a fraction?', 'Swap the top and the bottom', ['Change its sign', 'Take it away from 1', 'Double the bottom'],
+      'The reciprocal is the fraction turned upside down: the top and the bottom swap places. A number times its reciprocal is always 1.');
+    let from, n, d, runs;
+    if (kind === 'w') {
+      const k = rand(2, 12); from = String(k); n = k; d = 1;
+      runs = [means, which('as', `A whole number has no bottom to swap. Write ${k} as a fraction first.`, `${k}/1`, [`1/${k}`, `${k}/${k}`, `${k}/10`], `Any whole number is itself over 1: ${k} = ${k}/1, because ${k} ÷ 1 = ${k}.`)];
+      runs[1].lines = [`= ${k}/1`];
+    } else if (kind === 'm') {
+      const A = rmix(1, 5, [2, 3, 4, 5, 7, 9]); from = str(A); n = top(A); d = A.d;
+      const imp = nStep({ key: 'imp', prompt: `A mixed number cannot be flipped as it stands. Write ${from} as an improper fraction: ${A.w} × ${A.d} + ${A.n} = ?  (that is the new top, over ${A.d})`, answer: n, pool: nums(n, [A.w * A.d, A.w + A.n, n + A.d]), expr: `${A.w} × ${A.d} + ${A.n}`,
+        hint: `${A.w} wholes are ${A.w * A.d}/${A.d}. Add the ${A.n}: ${n}/${A.d}.`, why: `Flipping only the fraction part (${A.w} ${A.d}/${A.n}) is the classic mistake. The whole number is part of the value, so it has to be inside the fraction before anything is swapped.`, resultText: `${from} = ${n}/${A.d}` });
+      runs = [means, { steps: [imp], lines: [`= ${n}/${A.d}`] }];
+    } else {
+      [n, d] = ofd(1); from = `${n}/${d}`; runs = [means];
+    }
+    const right = n === 1 ? String(d) : `${d}/${n}`;
+    const last = sStep({ key: 'flip', prompt: `Now swap the top and the bottom of ${n}/${d}.${n === 1 ? ' Then write it as simply as you can.' : ''}`, answer: right,
+      pool: strs(right, [`${n}/${d}`, n === 1 ? `1/${d}` : `${d}/${n + 1}`, `${d + 1}/${n}`, `${n}/${d + 1}`, `${d}/${n + 2}`]),
+      hint: n === 1 ? `${n}/${d} flips to ${d}/1, which is just ${d}.` : `${n}/${d} flips to ${d}/${n}.`,
+      why: `Check: ${n}/${d} × ${d}/${n} = ${n * d}/${n * d} = 1. That is what makes it the reciprocal, and it is why dividing by ${n}/${d} is the same as multiplying by ${d}/${n}.`, resultText: `the reciprocal of ${from} is ${right}` });
+    const p = prob(`rc:${kind}:${from}`, `Find the reciprocal of ${from}.`, 'A top-heavy answer is fine here: leave it as a fraction.', `reciprocal of ${from}`, [...runs, { steps: [last], lines: [`= ${right}`] }], M(0, 0, 1));
+    p.answer = right;
+    return p;
+  }
+  // ---- dividing when one of the two is a whole number (CGP p55 Q3 and Q5): 4 ÷ 7/8 · 2/5 ÷ 3 · 3 1/3 ÷ 6 · 5 ÷ 1 3/5
+  function divWhole(kind) {
+    kind = kind || pick(['wf', 'fw', 'mw', 'wm']);
+    for (;;) {
+      const k = rand(2, 6), dens = [2, 3, 4, 5, 7, 8, 9];
+      const [A, B] = kind === 'wf' ? [M(k, 0, 1), rfrac(dens)] : kind === 'fw' ? [rfrac(dens), M(k, 0, 1)] : kind === 'mw' ? [rmix(1, 5, dens), M(k, 0, 1)] : [M(k, 0, 1), rmix(1, 3, dens)];
+      const res = fromFrac(top(A) * B.d, A.d * top(B));
+      if (res.d > 45 || (res.w === 1 && res.n === 0)) continue;
+      const q = advQ(A, B, '÷'); q.sig = `dw:${kind}:${str(A)} ÷ ${str(B)}`;
+      return q;
+    }
+  }
   // the worksheet's own Level 4, in its own order
   const SHEET4 = [
     [M(2, 1, 3), '×', M(0, 3, 5)], [M(2, 1, 4), '÷', M(0, 3, 5)], [M(3, 3, 4), '×', M(1, 2, 3)], [M(4, 1, 3), '÷', M(2, 9, 10)],
@@ -633,7 +672,7 @@
     g('equivMissing'), g('cancelDown'), g('mixedToImproper'), g('improperToMixed'), g('improperLowestTerms'),
     g('y7OrderFractions'), g('sameDenMixed'), g('carryMixed'), g('borrowFromWhole'), g('borrowMixedPair', true),
     g('mixedPlusFraction'), () => mixedPM('+'), () => mixedPM('−'), g('timesFraction'), g('fracDecimal'),
-    () => advMulDiv('mf'), () => advMulDiv('df'), () => advMulDiv('mm'), () => advMulDiv('dm'),
+    () => advMulDiv('mf'), k % 2 ? () => advMulDiv('df') : () => divWhole(), () => advMulDiv('mm'), () => advMulDiv('dm'),
     k % 2 ? threeTerm : brackets,
   ];
   // every bonus kind is taught in a guided problem level first; three papers in six work backwards
@@ -645,7 +684,7 @@
     return T().examPaper({ main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]], bare: (p) => T().examFrom(p) });
   }
 
-  const api = { mixedPM, mixedPMq, advMulDiv, advQ, advSheet, sheet4, sheet5, fracProblems1, fracProblems2, fracProblems3, y7ExamPaper,
+  const api = { recip, divWhole, mixedPM, mixedPMq, advMulDiv, advQ, advSheet, sheet4, sheet5, fracProblems1, fracProblems2, fracProblems3, y7ExamPaper,
     _fracPS1: PS1, _fracPS2: PS2, _fracPS3: PS3, _addSub: addSub, _mulDiv: mulDiv, _M: M };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WAC = Object.assign(root.WAC || {}, api);
