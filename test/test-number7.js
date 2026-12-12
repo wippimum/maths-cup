@@ -47,12 +47,14 @@ function truth(p) {
   const g = p.given, sig = String(p.sig).replace(/^un:/, ''), A = String(p.answer), n = nums(g), a = Number(A);
   const claim = (c) => ok(c, `not true: ${g} → ${A}  [${sig}]`);
   if (/^fa:is/.test(sig)) { const c = candidates(g); return claim(c.length === 4 && c.filter((d) => divides(d, n[0])).length === 1 && divides(a, n[0]) && c.includes(a)); }
-  if (/^fa:list/.test(sig)) return claim(A === factors(n[0]).join(', '));
+  if (/^fa:(list|rows)/.test(sig)) return claim(A === factors(n[0]).join(', '));
   if (/^fa:pairs/.test(sig)) return claim(a === factors(n[0]).length);
   if (/^fa:common/.test(sig)) return claim(A === factors(n[0]).filter((d) => divides(d, n[1])).join(', '));
   if (/^mu:list/.test(sig)) return claim(A === [1, 2, 3, 4, 5].map((k) => k * n[0]).join(', '));
   if (/^mu:nth/.test(sig)) return claim(a === n[0] * n[1]);
   if (/^mu:range/.test(sig)) { const inside = []; for (let v = n[1] + 1; v < n[2]; v++) if (divides(n[0], v)) inside.push(v); return claim(inside.length === 1 && inside[0] === a); }
+  if (/^mu:between/.test(sig)) { const inside = []; for (let v = n[1] + 1; v < n[2]; v++) if (divides(n[0], v)) inside.push(v); return claim(inside.length >= 3 && A === inside.join(', ')); }
+  if (/^mu:shared/.test(sig)) { const inside = []; for (let v = 1; v < n[2]; v++) if (divides(n[0], v) && divides(n[1], v)) inside.push(v); return claim(inside.length >= 2 && n[2] <= 100 && A === inside.join(', ')); }
   if (/^mu:common/.test(sig)) { const c = candidates(g); return claim(c.length === 4 && c.filter((v) => divides(n[0], v) && divides(n[1], v)).length === 1 && divides(n[0], a) && divides(n[1], a) && c.includes(a)); }
   if (/^pr:which/.test(sig)) return claim(n.length === 4 && n.filter(prime).length === 1 && prime(a) && n.includes(a));
   if (/^pr:not/.test(sig)) return claim(n.length === 4 && n.filter((v) => !prime(v)).length === 1 && !prime(a) && n.includes(a));
@@ -83,7 +85,8 @@ function truth(p) {
     else if (p.diagram) ok(vennRows(p.diagram)[170].length === 0 && p.diagram.includes(`>${x[0]}<`), `${sig}: the blank Venn diagram is not blank`);
     return;
   }
-  if (/^wd:(buses|laps|visits|packs):/.test(sig)) return claim(a === lcmOf(n[0], n[1]));
+  if (/^wd:plates/.test(sig)) { const h = hcf(n[0], n[1]); return claim(h > 1 && a === n[0] / h + n[1] / h); }
+  if (/^wd:(buses|laps|visits|packs|piles):/.test(sig)) return claim(a === lcmOf(n[0], n[1]));
   if (/^wd:packs2/.test(sig)) return claim(a * n[1] === lcmOf(n[0], n[1]));
   if (/^wd:range/.test(sig)) { const inside = []; for (let v = n[0] + 1; v < n[1]; v++) if (divides(n[2], v) && divides(n[3], v)) inside.push(v); return claim(inside.length === 1 && inside[0] === a); }
   if (/^wd:(bags|ribbon|tiles|teams):/.test(sig)) return claim(a === hcf(n[0], n[1]) && a > 1);
@@ -130,8 +133,8 @@ ok(W._numProblems.length === 10, 'there should be ten guided problems');
 // ---- 3. the menu
 const subj = W.SUBJECTS.find((s) => s.id === 'y7num');
 ok(!!subj && subj.year === 7, 'no Year 7 number tile');
-const FA = /factor of|factors of|factors does/, MU = /multiple of/, PR = /prime/, DV = /divisible by/, TR = /product of its prime factors|factor tree|square number/, HL = /highest common factor|lowest common multiple|HCF|LCM/;
-const LC = /Bus A|library|Burgers|lap of|between \d+ and \d+/, HC = /sweets|ribbons|floor|teams/, WD = new RegExp(LC.source + '|' + HC.source);
+const FA = /factor of|factors of|factors does|equal rows/, MU = /multiples? of/, PR = /prime/, DV = /divisible by/, TR = /product of its prime factors|factor tree|square number/, HL = /highest common factor|lowest common multiple|HCF|LCM/;
+const LC = /Bus A|library|Burgers|lap of|between \d+ and \d+|marbles/, HC = /sweets|ribbons|floor|teams|carrots/, WD = new RegExp(LC.source + '|' + HC.source);
 const LESSONS = { 'num7-les1': [FA, FA, FA, MU, MU, MU, PR, PR, PR, PR], 'num7-les2': Array(10).fill(DV), 'num7-les3': Array(10).fill(TR), 'num7-les4': Array(10).fill(HL), 'num7-les5': [LC, HC, LC, HC, LC, HC, LC, HC, WD, LC] };
 for (const [id, kinds] of Object.entries(LESSONS)) for (let r = 0; r < 20; r++) {
   const mm = W.buildMatchFor('y7num', id, 10);

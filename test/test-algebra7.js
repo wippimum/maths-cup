@@ -73,6 +73,8 @@ function truth(p) {
   if (/^pe:/.test(sig)) return ok(sameExpr(`2 * x + 2 * (x + ${n[0]})`, p.answer), `"${g}" claims ${p.answer}`);
   if (/^no:/.test(sig)) return true;                       // a fixed table of notation facts
   if (/^we:/.test(sig)) return true;                       // the Year 6 contexts, covered by test-truth
+  if (/^Expand( and simplify)?  /.test(g)) return ok(sameAlg(g.replace(/^Expand( and simplify)?  /, ''), p.answer), `"${g}" claims ${p.answer}`);
+  if (/Write an expression for its (area|perimeter)/.test(g)) { const m = g.match(/length \((.+?)\) metres and width (\d+) metres/); return ok(sameAlg(/area/.test(g) ? `${m[2]}(${m[1]})` : `2(${m[1]}) + ${2 * m[2]}`, p.answer), `"${g}" claims ${p.answer}`); }
   return ok(false, `no independent check for "${g}"`);
 }
 
@@ -113,18 +115,53 @@ for (const [id, kinds] of Object.entries(LESSONS)) for (let r = 0; r < 20; r++) 
 const ps = W.buildMatchFor('y7alg', 'alg7-ps', 10);
 ok(ps.length === 10 && new Set(ps.map((p) => String(p.sig).split(':').slice(0, 2).join(':'))).size >= 9, 'the ten problems are not ten different kinds');
 const main = subj.levels.filter((l) => !l.drill), drills = subj.levels.filter((l) => l.drill);
-ok(main.length <= 12 && drills.length === 10 && subj.levels.findIndex((l) => l.drill) === main.length, `menu: ${main.length} main buttons, ${drills.length} drills`);
+ok(main.length <= 12 && drills.length === 12 && subj.levels.findIndex((l) => l.drill) === main.length, `menu: ${main.length} main buttons, ${drills.length} drills`);
 for (const l of subj.levels) { const m = W.buildMatchFor('y7alg', l.id, l.len || 10); ok(m.length === (l.len || 10), `${l.id}: a match of ${m.length}`); }
 
 // every Year 7 tile needs its short name in app.js, or the menu prints "undefined"
 const appSrc = require('fs').readFileSync(require('path').join(__dirname, '../src/app.js'), 'utf8');
 for (const sj of W.SUBJECTS) ok(new RegExp(`\\b${sj.id}: '`).test(appSrc), `app.js has no short name for the tile ${sj.id}`);
 
+// ---- 3b. expanding brackets: the answer equals the question for any value of the letters
+const evalAlg = (s, v) => { const js = String(s).replace(/−/g, '-').replace(/²/g, '**2').replace(/(\d)([a-z(])/g, '$1*$2').replace(/([a-z])\(/g, '$1*(').replace(/([a-z])([a-z])/g, '$1*$2').replace(/[a-z]/g, (L) => `(${v[L]})`); return Function(`"use strict"; return (${js});`)(); };
+const VALS = [{}, {}, {}].map(() => Object.fromEntries('abcdefghijklmnopqrstuvwxyz'.split('').map((L) => [L, Math.floor(Math.random() * 19) - 9 || 4])));
+const sameAlg = (q, a) => VALS.every((v) => Math.abs(evalAlg(q, v) - evalAlg(a, v)) < 1e-9);
+const EK = W._algExpandKinds;
+ok(sameAlg('3x(2x + 5)', '6x² + 15x') && !sameAlg('3x(2x + 5)', '6x² + 8x') && sameAlg('3 − 2(x − 1)', '−2x + 5'), 'the test evaluator is wrong');
+for (let r = 0; r < REPS * 3; r++) {
+  for (const kd of EK.EXPANDS) {
+    const p = W.algExpand(kd), last = p.steps[p.steps.length - 1], name = `expand:${kd}`;
+    ok(p.subject === 'y7alg' && p.steps.length >= 2 && last.isAnswer && last.check(p.answer).correct && last.longWay, `${name}: the last step is not the answer`);
+    p.steps.forEach((st, i) => { ok(st.pool.length >= 3 && new Set(st.pool).size === st.pool.length && st.pool.filter((v) => st.check(v).correct).length === 1, `${name} step ${i + 1}: options [${st.pool.join(' | ')}]`); ok(st.prompt && st.hint && st.why && !/undefined|NaN|null| 0[a-z]|\+ −|− −/.test(st.prompt + st.hint + st.why + st.pool.join(' | ') + (st.longWay || '')), `${name} step ${i + 1}: a hole in the text: ${st.prompt} ${st.hint} [${st.pool.join(' | ')}] ${st.longWay || ''}`); });
+    if (/^Expand  /.test(p.given)) {
+      const q = p.given.replace(/^Expand  /, '');
+      ok(sameAlg(q, p.answer), `${name}: ${q} is not ${p.answer}`);
+      ok(last.pool.every((v) => v === p.answer || !sameAlg(q, v)), `${name}: a wrong option equals the answer [${last.pool.join(' | ')}]`);
+      ok(p.answer.split(/ [+−] /).length === 2, `${name}: ${p.answer} should have two terms`);
+    } else {
+      const m = p.given.match(/length \((.+?)\) metres and width (\d+) metres/), w = Number(m[2]);
+      ok(/area/.test(p.given) ? sameAlg(`${w}(${m[1]})`, p.answer) : sameAlg(`2(${m[1]}) + ${2 * w}`, p.answer), `${name}: ${p.given} → ${p.answer}`);
+      ok(p.given.length > 70, `${name}: too short for a bonus question`);
+    }
+  }
+  for (const kd of EK.SIMPS) {
+    const p = W.algExpandSimplify(kd), last = p.steps[p.steps.length - 1], name = `expand and simplify:${kd}`, q = p.given.replace(/^Expand and simplify  /, '');
+    ok(sameAlg(q, p.answer) && last.isAnswer && last.check(p.answer).correct, `${name}: ${q} is not ${p.answer}`);
+    ok(p.answer.split(/ [+−] /).length === 2, `${name}: ${p.answer} should have two terms`);
+    p.steps.forEach((st, i) => { ok(st.pool.length >= 3 && new Set(st.pool).size === st.pool.length && st.pool.filter((v) => st.check(v).correct).length === 1, `${name} step ${i + 1}: options [${st.pool.join(' | ')}]`); ok(!/undefined|NaN|null| 0[a-z]|\+ −|− −/.test(st.prompt + st.hint + st.why + st.pool.join(' | ') + (st.longWay || '')), `${name} step ${i + 1}: a hole in the text: ${st.prompt} / ${st.hint} [${st.pool.join(' | ')}] ${st.longWay || ''}`); });
+    ok(last.pool.every((v) => v === p.answer || !sameAlg(q, v)), `${name}: a wrong option equals the answer [${last.pool.join(' | ')}]`);
+    // the slip from the class book is on offer: the minus reaching only the first term
+    if (kd === 'minus') { const pl = p.steps[1].pool, right = pl.find((x) => p.steps[1].check(x).correct), flipped = right.replace(/ ([+−]) ([^+−]*)$/, (m0, s, rest) => ` ${s === '+' ? '−' : '+'} ${rest}`); ok(pl.includes(flipped), `${name}: the half-applied minus sign (${flipped}) is not offered [${pl.join(' | ')}]`); }
+    const typed = W.typedFrom(W.unaidedFrom(p)).steps[0];
+    ok(typed.typed === 'expr' && typed.check(p.answer).correct && typed.check(p.answer.split(/ (?=[+−] )/).reverse().join(' ').replace(/^\+ /, '')).correct !== undefined && !typed.check(q).correct, `${name}: typed marking of ${p.answer}`);
+  }
+}
+
 // ---- 4. the six exams
 const exams = subj.levels.filter((l) => l.exam);
 ok(exams.length === 6, `${exams.length} exams: there should be six`);
-const KIND = [/What|How|Which/, /What|How|Which/, /^Simplify/, /^Simplify/, /Write an expression/, /^Simplify/, /^Simplify/, /^Simplify/, /^Simplify/, /^Simplify/, /^Simplify/, /^Simplify/,
-  /^y = /, /work out/, /find the value/, /./, /work out/, /formula/, /formula/, /./];
+const KIND = [/What|How|Which/, /What|How|Which/, /^Simplify/, /^Simplify/, /Write an expression/, /^Simplify/, /^Simplify/, /^Simplify/, /^Simplify/, /^Expand  /, /^Simplify/, /^Simplify/,
+  /^Expand  /, /work out/, /find the value/, /./, /work out/, /formula/, /formula/, /^Expand and simplify/];
 for (const l of exams) for (let r = 0; r < Math.max(5, REPS / 20); r++) {
   const paper = W.buildMatchFor('y7alg', l.id);
   ok(paper.length === 22 && l.len === 22 && paper.slice(20).every((p) => p.bonus) && paper.slice(0, 20).every((p) => !p.bonus), `${l.name}: not 20 + 2`);

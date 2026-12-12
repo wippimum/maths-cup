@@ -94,6 +94,94 @@
     return finish(`pr:${lv}:${q0}`, `Simplify  ${q0}`, right, steps, lines);
   }
 
+
+  // ============================================================ LI4: expanding brackets
+  // In the class book (28 Sept to 2 Oct) and on the class test, but missing from the Toddle
+  // list this tile was first built from. The slips are the ones marked in the book:
+  // only the first term multiplied, the outside ADDED to the second term (3x(2x + 5) → 6x² + 8x),
+  // and a minus sign in front of a bracket that reaches only the first term.
+  const tm = (c, L) => (L ? (Math.abs(c) === 1 ? '' : Math.abs(c)) + L : String(Math.abs(c)));
+  const ex = (ts) => ts.filter(([c]) => c !== 0).map(([c, L], i) => (i === 0 ? (c < 0 ? MI : '') : (c < 0 ? ` ${MI} ` : ' + ')) + tm(c, L)).join('');
+  const sq = (L) => L + '²';
+  // k·o × (m·L + b·M): o is '' or the letter L; M is '' or a second letter
+  function expandParts(k, o, m, L, b, M) {
+    const L1 = o ? sq(L) : L, L0 = o ? (M ? [L, M].sort().join('') : L) : M;
+    return { outer: (k < 0 ? MI : '') + tm(k, o) , inner: ex([[m, L], [b, M]]), t1: [k * m, L1], t2: [k * b, L0], L1, L0, ans: ex([[k * m, L1], [k * b, L0]]) };
+  }
+  function expandSteps(k, o, m, L, b, M, tag) {
+    const P = expandParts(k, o, m, L, b, M), q = `${P.outer}(${P.inner})`, a1 = ex([P.t1]), a2 = ex([P.t2]), second = ex([[b, M]]);
+    return { P, q, steps: [
+      sStep({ key: tag + '1', prompt: `${q}\nThe term outside multiplies EVERY term inside. First:   ${P.outer} × ${tm(m, L)} = ?`, answer: a1, wrongs: [ex([[k + m, P.L1]]), o ? ex([[k * m, L]]) : ex([[k * m, '']]), ex([[-k * m, P.L1]]), ex([[k * m + 1, P.L1]])],
+        hint: `${Math.abs(k)} × ${m} = ${Math.abs(k * m)}${o ? `, and ${L} × ${L} = ${sq(L)}` : ''}.`, why: o ? `Numbers multiply numbers and letters multiply letters: ${L} × ${L} is ${sq(L)}, not 2${L}.` : `The numbers are MULTIPLIED, never added.`, resultText: a1 }),
+      sStep({ key: tag + '2', prompt: `Now the second term inside. Keep its sign.   ${P.outer} × ${b < 0 ? `(${second})` : second} = ?`, answer: a2, wrongs: [ex([[-k * b, P.L0]]), ex([[k + b, P.L0]]), ex([[b, P.L0]]), ex([[k * b + 1, P.L0]])],
+        hint: `${n2(k)} × ${n2(b)} = ${n2(k * b)}.`, why: `This is the term that gets forgotten, or added to by mistake. ${k < 0 || b < 0 ? (k * b > 0 ? 'A negative times a negative is positive.' : 'A negative times a positive is negative.') : 'It is a multiplication, like the first one.'}`, resultText: a2 }),
+    ] };
+  }
+  const EXPANDS = ['num', 'coef', 'neg', 'letter', 'term', 'area', 'perim'];
+  function algExpand(kind) {
+    const kd = kind || pick(EXPANDS), L = pick(['x', 'y', 'a', 'n', 'p', 't']);
+    if (kd === 'area' || kd === 'perim') {
+      const m = rand(2, 5), b = rand(1, 6), w = rand(2, 6), len = ex([[m, 'x'], [b, '']]), thing = pick(['patio', 'lawn', 'poster', 'pool']);
+      if (kd === 'area') {
+        const E = expandSteps(w, '', m, 'x', b, '', 'e');
+        return finish(`ex:area:${w},${len}`, `A rectangular ${thing} has length (${len}) metres and width ${w} metres. Write an expression for its area, in square metres. Expand any brackets.`, E.P.ans, [
+          sStep({ key: 'set', prompt: `Area of a rectangle = length × width. Which expression is the area?`, answer: `${w}(${len})`, wrongs: [`${w} + ${len}`, `2(${len}) + ${2 * w}`, `${w}${len}`], hint: `Multiply the whole length by ${w}.`, why: `The bracket matters: ${w} multiplies the WHOLE length, both the ${tm(m, 'x')} and the ${b}. Without it, only one part would be multiplied.`, resultText: `${w}(${len})` }),
+          ...E.steps,
+          sStep({ key: 'ans', prompt: `Put the two parts together. What is the area?`, answer: E.P.ans, wrongs: [ex([[w * m, 'x'], [b, '']]), ex([[w * m, 'x'], [w + b, '']]), ex([[w + m, 'x'], [w * b, '']]), ex([[w * m, 'x'], [w * b + w, '']]), ex([[w * m + w, 'x'], [w * b, '']])], hint: `${ex([E.P.t1])} and ${ex([E.P.t2])}.`, why: `Both parts of the length have been multiplied by the width.`, resultText: `${E.P.ans} m²` }),
+        ], [`Area = ${w}(${len})`, `= ${w} × ${tm(m, 'x')} + ${w} × ${b}`, `= ${E.P.ans}`]);
+      }
+      const ans = ex([[2 * m, 'x'], [2 * (b + w), '']]), sum = ex([[m, 'x'], [b + w, '']]);
+      return finish(`ex:perim:${w},${len}`, `A rectangular ${thing} has length (${len}) metres and width ${w} metres. Write an expression for its perimeter, in metres. Expand any brackets and simplify.`, ans, [
+        sStep({ key: 'sum', prompt: `Add one length and one width:   ${len} + ${w} = ?`, answer: sum, wrongs: [ex([[m + w, 'x'], [b, '']]), ex([[m, 'x'], [b * w, '']]), ex([[m + b + w, 'x']])], hint: `Only the numbers are like terms: ${b} + ${w} = ${b + w}.`, why: `${w} is a plain number, so it joins the ${b}. It cannot join the ${tm(m, 'x')}.`, resultText: sum }),
+        sStep({ key: 'ans', prompt: `A rectangle has TWO lengths and TWO widths. Perimeter = 2(${sum}) = ?`, answer: ans, wrongs: [ex([[2 * m, 'x'], [b + w, '']]), sum, ex([[m, 'x'], [2 * (b + w), '']])], hint: `2 × ${tm(m, 'x')} = ${tm(2 * m, 'x')} and 2 × ${b + w} = ${2 * (b + w)}.`, why: `Doubling only the length, or stopping at one length plus one width, is the slip the follow-up sheet names. Both terms in the bracket are doubled.`, resultText: `${ans} m` }),
+      ], [`Length + width = ${sum}`, `Perimeter = 2(${sum})`, `= ${ans}`]);
+    }
+    let k, o = '', m = 1, b;
+    for (;;) {
+      k = rand(2, 9); b = nz(-9, 9); m = 1; o = '';
+      if (kd === 'coef') m = rand(2, 6);
+      if (kd === 'neg') { k = -rand(2, 7); m = pick([1, 1, 2, 3]); }
+      if (kd === 'letter') { k = 1; o = L; m = rand(1, 6); }
+      if (kd === 'term') { k = rand(2, 6); o = L; m = rand(1, 5); }
+      if (k + b !== 0 && k + b !== k * b && k + m !== k * m && Math.abs(b) !== 1) break;
+    }
+    const E = expandSteps(k, o, m, L, b, '', 'e'), P = E.P;
+    const wrongs = [ex([P.t1, [b, P.L0 && !o ? P.L0 : '']]), ex([P.t1, [k + b, P.L0]]), ex([P.t1, [-k * b, P.L0]]), o ? ex([[k * m, L], [k * b, '']]) : ex([[k + m, P.L1], [k * b, P.L0]])];
+    return finish(`ex:${kd}:${E.q}`, `Expand  ${E.q}`, P.ans, [...E.steps,
+      sStep({ key: 'ans', prompt: `Put the two parts together.   ${E.q} = ?`, answer: P.ans, wrongs, hint: `${ex([P.t1])} and ${ex([P.t2])}.`, why: `Check by counting: two terms inside the bracket, so two terms in the answer.`, resultText: P.ans }),
+    ], [E.q, `= ${k < 0 ? `(${P.outer})` : P.outer} × ${tm(m, L)} + ${k < 0 ? `(${P.outer})` : P.outer} × ${b < 0 ? `(${n2(b)})` : b}`, `= ${P.ans}`]);
+  }
+
+  const SIMPS = ['plus', 'minus', 'lead', 'two'];
+  function algExpandSimplify(kind) {
+    const kd = kind || pick(SIMPS), L = pick(['x', 'a', 'n', 'p', 't']);
+    if (kd === 'lead') {
+      let p, c, d; do { p = rand(2, 12); c = rand(2, 6); d = nz(-6, 6); } while (p - c * d === 0 || Math.abs(d) === 1 && c === p);
+      const inner = ex([[1, L], [d, '']]), q = `${p} ${MI} ${c}(${inner})`, part = ex([[-c, L], [-c * d, '']]), ans = ex([[-c, L], [p - c * d, '']]);
+      return finish(`xs:lead:${q}`, `Expand and simplify  ${q}`, ans, [
+        sStep({ key: 'order', prompt: `${q}\nWhat has to be done first?`, answer: `Expand ${MI}${c}(${inner})`, wrongs: [`Work out ${p} ${MI} ${c} = ${p - c}`, `Add ${p} and ${d < 0 ? MI + Math.abs(d) : d}`, `Remove the bracket and change nothing`], hint: 'Multiplying comes before subtracting.', why: `${p} ${MI} ${c} is not allowed yet: the ${c} is multiplying the bracket, and multiplication is done before subtraction. Doing ${p} ${MI} ${c} first is the commonest wrong answer here.`, resultText: `expand first` }),
+        sStep({ key: 'exp', prompt: `The bracket is multiplied by ${MI}${c}, sign included.   ${MI}${c}(${inner}) = ?`, answer: part, wrongs: [ex([[-c, L], [c * d, '']]), ex([[-c, L], [d, '']]), ex([[c, L], [c * d, '']])], hint: `${MI}${c} × ${L} = ${MI}${tm(c, L)} and ${MI}${c} × ${n2(d)} = ${n2(-c * d)}.`, why: `The minus sign belongs to the ${c} and goes to BOTH terms. ${d < 0 ? 'A negative times a negative is positive.' : 'So the second term turns negative as well.'}`, resultText: part }),
+        sStep({ key: 'ans', prompt: `${p} ${-c < 0 ? MI : '+'} ${tm(c, L)} ${-c * d < 0 ? MI : '+'} ${Math.abs(c * d)}\nCollect the numbers.`, answer: ans, wrongs: [ex([[-c, L], [p + c * d, '']]), ex([[p - c, L], [-c * d, '']]), ex([[-c, L], [-c * d, '']])], hint: `${p} ${-c * d < 0 ? MI : '+'} ${Math.abs(c * d)} = ${n2(p - c * d)}.`, why: `Only the plain numbers are like terms. The ${L} term stays as it is.`, resultText: ans }),
+      ], [q, `= ${p} ${MI} ${tm(c, L)} ${-c * d < 0 ? MI : '+'} ${Math.abs(c * d)}`, `= ${ans}`]);
+    }
+    let a, b, c, d, m = 1, pq = 1, M = '', s = kd === 'plus' ? 1 : -1, X, Y;
+    for (;;) {
+      a = rand(2, 7); c = rand(2, 6); b = nz(-7, 7); d = nz(-7, 7); m = 1; pq = 1; M = '';
+      if (kd === 'two') { M = L === 'y' ? 'x' : 'y'; m = rand(1, 4); pq = rand(1, 4); s = pick([1, -1]); }
+      if (kd === 'plus') { b = Math.abs(b); d = Math.abs(d); }
+      X = a * m + s * c * pq; Y = a * b + s * c * d;
+      if (X !== 0 && Y !== 0 && Math.abs(X) <= 30 && a * b - s * c * d !== Y) break;
+    }
+    const in1 = ex([[m, L], [b, M]]), in2 = ex([[pq, L], [d, M]]), q = `${a}(${in1}) ${s > 0 ? '+' : MI} ${c}(${in2})`;
+    const e1 = ex([[a * m, L], [a * b, M]]), e2 = ex([[s * c * pq, L], [s * c * d, M]]), e2bad = ex([[s * c * pq, L], [c * d, M]]), ans = ex([[X, L], [Y, M]]);
+    const join = (first, second) => first + (second.startsWith(MI) ? ` ${MI} ${second.slice(1)}` : ` + ${second}`);
+    return finish(`xs:${kd}:${q}`, `Expand and simplify  ${q}`, ans, [
+      sStep({ key: 'e1', prompt: `${q}\nExpand the first bracket.   ${a}(${in1}) = ?`, answer: e1, wrongs: [ex([[a * m, L], [b, M]]), ex([[a * m, L], [a + b, M]]), ex([[a * m, L], [-a * b, M]]), ex([[a + m, L], [a * b, M]])], hint: `${a} × ${tm(m, L)} = ${tm(a * m, L)} and ${a} × ${n2(b)}${M} = ${ex([[a * b, M]])}.`, why: `${a} multiplies both terms inside.`, resultText: e1 }),
+      sStep({ key: 'e2', prompt: `Expand the second bracket${s < 0 ? `, and take the minus sign with the ${c}` : ''}.   ${s > 0 ? '' : MI}${c}(${in2}) = ?`, answer: e2, wrongs: [e2bad, ex([[s * c * pq, L], [d, M]]), ex([[-s * c * pq, L], [-s * c * d, M]]), ex([[s * c * pq, L], [s * c * d + 1, M]])], hint: `${n2(s * c)} × ${tm(pq, L)} = ${ex([[s * c * pq, L]])} and ${n2(s * c)} × ${n2(d)}${M} = ${ex([[s * c * d, M]])}.`, why: s < 0 ? `The minus in front of the bracket changes the sign of EVERY term that comes out of it. Changing only the first is the slip marked in the class book.` : `${c} multiplies both terms inside.`, resultText: e2 }),
+      sStep({ key: 'ans', prompt: `${join(e1, e2)}\nCollect the like terms.`, answer: ans, wrongs: [ex([[X, L], [a * b - s * c * d, M]]), ex([[a * m - s * c * pq, L], [Y, M]]), ex([[X + Y, M ? L + M : L]]), ex([[X, L], [Y + 1, M]])], hint: `${L} terms: ${n2(a * m)} ${s * c * pq < 0 ? MI : '+'} ${Math.abs(c * pq)} = ${n2(X)}. ${M ? M + ' terms' : 'Numbers'}: ${n2(a * b)} ${s * c * d < 0 ? MI : '+'} ${Math.abs(c * d)} = ${n2(Y)}.`, why: `${M ? `${L} terms and ${M} terms` : `${L} terms and plain numbers`} are different kinds and stay apart. Each keeps the sign in front of it.`, resultText: ans }),
+    ], [q, `= ${join(e1, e2)}`, `= ${ans}`]);
+  }
+
   // ---- an expression from a sentence (textbook 10.1, Exercise 1)
   const NAMES = ['Sara', 'Omar', 'Lina', 'Yusuf', 'Maya', 'Adam', 'Noor', 'Zayd'];
   const THINGS = [['c', 'carrots'], ['p', 'plants'], ['s', 'stickers'], ['m', 'marbles'], ['b', 'books'], ['d', 'daffodils'], ['t', 'tokens']];
@@ -354,19 +442,19 @@
   const col = (t) => () => algCollect(t);
   const EXAM_MAIN = (k) => [
     () => T().notation(), () => T().notation(), () => algProduct(1, ['ka', 'ak', 'ab', 'div']), () => algProduct(1, ['aa', 'sum', 'aaa']), () => algWords(pick(['more', 'fewer', 'twice', 'half', 'times'])),
-    () => algProduct(2), col(1), col(2), col(3), col(3),
-    col(4), col(5), subOne, () => T().substitute(false), subPowers,
+    () => algProduct(2), col(1), col(2), col(3), () => algExpand(k % 2 ? 'coef' : 'neg'),
+    col(4), col(5), () => algExpand(k % 2 ? 'term' : 'letter'), () => T().substitute(false), subPowers,
     () => T().substituteHarder(), () => T().substitute(true), () => subFormula(pick(['v', 'A', 'P'])), () => subFormula(pick(['S', 'f', 's'])),
-    k % 2 ? () => algWords(pick(['revmore', 'revhalf', 'rule', 'pay'])) : subPowers,
+    () => algExpandSimplify(['plus', 'minus', 'lead', 'two', 'minus', 'lead'][k - 1]),
   ];
-  const BONUS_A = [pTotal, pFormulaWrite, pTriPerim, pGive, pFormulaWrite, pTriPerim];
+  const BONUS_A = [pTotal, pFormulaWrite, pTriPerim, pGive, () => algExpand('area'), () => algExpand('perim')];
   const BONUS_B = [pFormulaUse, pPerimSub, pThree, pKart, pRule, pFormulaUse];
   function algExamPaper(k) {
     const i = ((k - 1) % 6 + 6) % 6;
     return T().examPaper({ typed: true, main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]] });
   }
 
-  const api = { algCollect, algProduct, algWords, subOne, subPowers, subFormula, algProblems, algExamPaper, pRule,
+  const api = { algExpand, algExpandSimplify, _algExpandKinds: { EXPANDS, SIMPS }, algCollect, algProduct, algWords, subOne, subPowers, subFormula, algProblems, algExamPaper, pRule,
     _algProblems: PROBLEMS, _algWordKinds: WORD_KINDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WAC = Object.assign(root.WAC || {}, api);
