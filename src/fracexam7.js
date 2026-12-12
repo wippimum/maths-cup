@@ -681,7 +681,7 @@
   const PAPERS = 6;
   function y7ExamPaper(k) {
     const i = ((k - 1) % PAPERS + PAPERS) % PAPERS;
-    return T().examPaper({ main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]], bare: (p) => T().examFrom(p) });
+    return T().examPaper({ typed: true, main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]], bare: (p) => T().examFrom(p) });
   }
 
   const api = { recip, divWhole, mixedPM, mixedPMq, advMulDiv, advQ, advSheet, sheet4, sheet5, fracProblems1, fracProblems2, fracProblems3, y7ExamPaper,

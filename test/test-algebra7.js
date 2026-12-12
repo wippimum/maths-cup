@@ -135,7 +135,7 @@ for (const l of exams) for (let r = 0; r < Math.max(5, REPS / 20); r++) {
     ok(i >= 20 || KIND[i].test(p.given), `${q}: "${p.given}" is not what the blueprint puts there`);
     ok(i < 20 || p.given.length > 70, `${q}: a bonus question should be a word problem`);
     if (st.pool) ok(st.pool.length >= 3 && st.pool.filter((v) => st.check(v).correct).length === 1, `${q}: not exactly one right option`);
-    else ok(st.pieces && st.pieces.length && st.check(String(p.answer)).correct, `${q}: the cards cannot build ${p.answer}`);
+    else ok(st.mode === 'type' && !st.pieces && st.check(String(p.answer)).correct, `${q}: the typed answer ${p.answer} is refused, or cards are still shown`);
     ok((st.hint || '').includes(String(p.answer)), `${q}: the hint does not give the answer`);
     truth(p);
   });

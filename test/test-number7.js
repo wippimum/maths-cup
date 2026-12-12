@@ -174,10 +174,10 @@ for (const l of exams) for (let r = 0; r < Math.max(5, REPS / 20); r++) {
 // the first bonus question is not always the same kind of story
 ok(new Set(exams.map((l) => LC.test(W.buildMatchFor('y7num', l.id)[20].given))).size === 2, 'bonus 1 is always the same one of HCF and LCM');
 
-// ---- typed answers: a plain number is typed, not chosen
+// ---- typed answers: a plain number is typed, not chosen (test-typed.js covers the other kinds)
 for (const l of exams) for (let r = 0; r < 5; r++) for (const p of W.buildMatchFor('y7num', l.id)) {
   const st = p.steps[0], numeric = /^−?\d+(\.\d+)?$/.test(String(p.answer));
-  ok((st.mode === 'type') === numeric, `${l.name}: "${p.given}" (answer ${p.answer}) is ${st.mode}`);
+  ok(!numeric || st.mode === 'type', `${l.name}: "${p.given}" (answer ${p.answer}) is ${st.mode}`);
   if (!numeric) continue;
   const A = String(p.answer), n = Number(A);
   ok(st.check(A).correct && st.check(` ${A} `).correct && st.check(n.toFixed(1)).correct, `typed: ${A} is refused in one of its spellings`);

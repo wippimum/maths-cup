@@ -177,7 +177,7 @@ for (const l of exams) for (let r = 0; r < Math.max(5, REPS / 20); r++) {
   const paper = W.buildMatchFor('y7seq', l.id);
   ok(paper.length === 22 && l.len === 22 && paper.slice(20).every((p) => p.bonus) && paper.slice(0, 20).every((p) => !p.bonus), `${l.name}: not 20 + 2`);
   ok(new Set(paper.map((p) => p.sig)).size === 22, `${l.name}: a question repeats`);
-  ok(paper.filter((p) => p.steps[0].pieces).length >= 4, `${l.name}: fewer than four answers are built from cards`);
+  ok(paper.filter((p) => p.steps[0].typed === 'expr').length >= 4 && !paper.some((p) => p.steps[0].pieces), `${l.name}: fewer than four nth terms are typed, or cards are still shown`);
   paper.forEach((p, i) => {
     const q = `${l.name} Q${i + 1}`, st = p.steps[0];
     ok(p.steps.length === 1 && st.isAnswer && p.examNo === i + 1, `${q}: not one numbered answer step`);
@@ -185,20 +185,20 @@ for (const l of exams) for (let r = 0; r < Math.max(5, REPS / 20); r++) {
     ok(i < 20 || p.given.length > 70, `${q}: a bonus question should be a problem, not a one-liner`);
     ok(!PIC.test(p.given) || /<svg/.test(p.diagram || ''), `${q}: a stick question with no picture`);
     if (st.pool) ok(st.pool.length >= 4 && st.pool.filter((v) => st.check(v).correct).length === 1, `${q}: not four options with exactly one right [${st.pool.join(' | ')}]`);
-    else ok(st.pieces.length && st.check(String(p.answer)).correct, `${q}: the cards cannot build ${p.answer}`);
+    else ok(st.mode === 'type' && st.check(String(p.answer)).correct, `${q}: the typed answer ${p.answer} is refused`);
     ok((st.hint || '').includes(String(p.answer)), `${q}: the hint does not give the answer`);
     truth(p);
   });
 }
 
-// ---- typed answers: a plain number is typed, not chosen
+// ---- typed answers: a plain number is typed, not chosen (test-typed.js covers the other kinds)
 for (const l of exams) for (let r = 0; r < 5; r++) for (const p of W.buildMatchFor('y7seq', l.id)) {
   const st = p.steps[0], numeric = /^−?\d+(\.\d+)?$/.test(String(p.answer));
-  ok((st.mode === 'type') === numeric, `${l.name}: "${p.given}" (answer ${p.answer}) is ${st.mode}`);
+  ok(!numeric || st.mode === 'type', `${l.name}: "${p.given}" (answer ${p.answer}) is ${st.mode}`);
   if (!numeric) continue;
   const A = String(p.answer), n = Number(A.replace('−', '-'));
   ok(st.check(A).correct && st.check(A.replace('−', '-')).correct && st.check(` ${A} `).correct && st.check(n.toFixed(1)).correct, `typed: ${A} is refused in one of its spellings`);
-  ok(!st.check(String(n + 1)).correct && !st.check('').correct && !st.check(`x = ${A}`).correct && !st.check(String(-n || 7)).correct, `typed: a wrong entry is accepted for ${A}`);
+  ok(!st.check(String(n + 1)).correct && !st.check('').correct && !st.check(`${A} cm`).correct && !st.check(String(-n || 7)).correct, `typed: a wrong entry is accepted for ${A}`);
   const miss = st.check(String(n + 1)); ok(miss.id === 'g7-say' && !new RegExp(`(^|[^\\d.−])${A.replace('.', '\\.')}([^\\d.]|$)`).test(miss.ctx.msg), `typed: the wrong-answer message gives ${A} away`);
   ok(/type the answer/.test(st.prompt), 'typed: the prompt still says choose');
 }

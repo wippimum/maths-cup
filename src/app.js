@@ -467,20 +467,23 @@
     } else {
       $('buildRow').classList.remove('hidden');
       const typed = mode === 'type';
-      // typed answers get a number pad, so an iPad needs no keyboard and the minus is one tap
-      const pool = typed ? ['7', '8', '9', '4', '5', '6', '1', '2', '3', '−', '0', '.'] : buildPool(step).pool;
-      tray.classList.toggle('keypad', typed);
-      pool.forEach((tok) => {
-        const c = document.createElement('button');
-        c.className = 'piece'; c.innerHTML = mathHTML(tok);
+      // typed answers get a key pad, so an iPad needs no keyboard and the minus is one tap.
+      // The step says which keys it needs (unaided.js): a slash for fractions, letters for algebra.
+      const pool = typed ? (step.keys || ['7', '8', '9', '4', '5', '6', '1', '2', '3', '−', '0', '.']) : buildPool(step).pool;
+      tray.classList.toggle('keypad', typed); tray.classList.toggle('k4', typed && step.keyCols === 4);
+      pool.forEach((k) => {
+        const tok = typeof k === 'string' ? k : k.tok, c = document.createElement('button');
+        c.className = 'piece';
+        if (typed) c.textContent = typeof k === 'string' ? k : k.label; else c.innerHTML = mathHTML(tok);
         c.onclick = () => { if (typed) { const i = $('lineInput'); if (!i.disabled) i.value += tok; } else appendToken(tok); };
         tray.appendChild(c);
       });
       const inp = $('lineInput'); inp.value = ''; inp.disabled = false;
       inp.placeholder = typed ? 'type your answer…' : 'tap the cards above to build your line…';
-      inp.setAttribute('inputmode', typed ? 'decimal' : 'text');
+      inp.setAttribute('inputmode', typed && (!step.typed || step.typed === 'num') ? 'decimal' : 'text');
+      inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocomplete', 'off'); inp.setAttribute('spellcheck', 'false');
     }
-    if (mode !== 'type') tray.classList.remove('keypad');
+    if (mode !== 'type') tray.classList.remove('keypad', 'k4');
   }
 
   function appendToken(tok) { const inp = $('lineInput'); inp.value = (inp.value + ' ' + tok).replace(/\s+/g, ' ').trim(); }
