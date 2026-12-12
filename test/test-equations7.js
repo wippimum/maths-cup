@@ -80,7 +80,9 @@ function truth(p) {
   if (/^as:/.test(sig)) { const a = p.algebra; return claim(/<svg/.test(p.diagram) && a.parts.reduce((s, q) => s + q[0] * x + q[1], 0) === a.total && [180, 360].includes(a.total)); }
   if (/^pm:/.test(sig)) {
     const M = p.eqMeta, P = n[n.length - 1], tot = M.sides.reduce((s, q) => s + q[0] * x + q[1], 0);
-    ok(/<svg/.test(p.diagram) && M.sides.every((q) => q[0] * x + q[1] > 0) && new RegExp(`perimeter is ${P} cm`).test(g) && M.P === P, `"${g}": a side is not positive, or the perimeter is not the one printed`);
+    ok((/^pm:regular/.test(sig) || /<svg/.test(p.diagram)) && M.sides.every((q) => q[0] * x + q[1] > 0) && new RegExp(`perimeter is ${P} cm`).test(g) && M.P === P, `"${g}": a side is not positive, or the perimeter is not the one printed`);
+    if (/^pm:regular/.test(sig)) { m = g.match(/regular (\w+) is \((.+?)\) cm long/); const sidesOf = { pentagon: 5, hexagon: 6, octagon: 8, decagon: 10 }[m[1]]; return claim(near(sidesOf * ev(m[2], 'x', x), P) && tot === P && M.sides.length === sidesOf); }
+    if (/^pm:rect2/.test(sig)) { m = g.match(/length \((.+?)\) cm and width \((.+?)\) cm/); return claim(near(2 * ev(m[1], 'x', x) + 2 * ev(m[2], 'x', x), P) && tot === P && ev(m[2], 'x', x) > 0); }
     if (/^pm:rect/.test(sig)) { m = g.match(/length \((.+?)\) cm and width (\d+) cm/); return claim(near(2 * ev(m[1], 'x', x) + 2 * Number(m[2]), P) && tot === P); }
     m = g.match(/triangle are (.+) cm\. Its/)[1].split(' cm, ').map((s) => ev(s, 'x', x));
     ok(2 * Math.max(...m) < P, `"${g}": the three lengths cannot make a triangle`);
@@ -90,6 +92,7 @@ function truth(p) {
   if (/^wd:taxi/.test(sig)) return claim(n[0] + n[1] * x === n[2]);
   if (/^wd:ages/.test(sig)) return claim(x + (x + n[0]) === n[1]);
   if (/^wd:consec/.test(sig)) return claim(x + (x + 1) + (x + 2) === n[0]);
+  if (/^wd:times/.test(sig)) return claim(x + n[0] * x === n[1]);
   if (/^wd:same/.test(sig)) return claim(n[0] * x + n[1] === n[2] * x + n[3] && Number.isInteger(x) && x > 0);
   return ok(false, `no independent check for "${g}"`);
 }
@@ -100,11 +103,13 @@ ok(holds('5x + 3 = 2x + 18', 5) && !holds('5x + 3 = 2x + 18', 4) && holds('17 = 
 
 // ---- 2. every generator, every kind
 const GENS = { bracketPos: () => W.eqBracket('pos'), bracketNeg: () => W.eqBracket('neg'), checkYes: () => W.eqCheck(true), checkNo: () => W.eqCheck(false), angCorr: () => W.eqAngle('corresponding'), angAlt: () => W.eqAngle('alternate'),
-  angCo: () => W.eqAngle('cointerior'), angBoth: W.eqAngleBoth, shapeAngles: W.eqShapeAngles, perTri: () => W.eqPerimeter('tri'), perRect: () => W.eqPerimeter('rect'), equalSides: W.eqEqualSides };
+  angCo: () => W.eqAngle('cointerior'), angBoth: W.eqAngleBoth, shapeAngles: W.eqShapeAngles, perTri: () => W.eqPerimeter('tri'), perRect: () => W.eqPerimeter('rect'), perRect2: () => W.eqPerimeter('rect2'), perRegular: () => W.eqPerimeter('regular'), equalSides: W.eqEqualSides };
 for (let i = 0; i < REPS; i++) {
   for (const [name, gen] of Object.entries(GENS)) { const p = gen(); steps(p, name); truth(p); }
   for (const kd of W._eqOne) { const p = W.eqOne(kd); steps(p, `one:${kd}`); truth(p); ok(p.steps.length === 2, `one:${kd}: a one-step equation in ${p.steps.length} steps`); }
   for (const kd of W._eqTwo) { const p = W.eqTwo(kd); steps(p, `two:${kd}`); truth(p); ok(p.steps.length === 3, `two:${kd}: ${p.steps.length} steps`); }
+  ok(W.eqBoth('frac').steps.length === 3 && /^Solve:\s+[a-z]\/\d = \d+ − \d*[a-z]$/.test(W.eqBoth('frac').given), 'frac: not of the form x/3 = 7 − 2x');
+  ok(/^Solve:\s+\d+ − [a-z] = \d+$/.test(W.eqOne('minusx').given) && ((d) => /\./.test(d.given + d.answer))(W.eqOne('dec')) && /^Solve:\s+\d[a-z]\/\d = \d+$/.test(W.eqTwo('fracx').given), 'a CGP kind is not what it says');
   for (const kd of W._eqBoth) { const p = W.eqBoth(kd); steps(p, `both:${kd}`); truth(p); const e = p.given.replace(/^Solve:\s*/, '').split('='); ok(/[a-z]/.test(e[0]) && /[a-z]/.test(e[1]), `both:${kd}: no letter on each side in "${p.given}"`); }
   for (const kd of W._eqThink) { const p = W.eqThink(kd); steps(p, `think:${kd}`); truth(p); }
   for (const kd of W._eqWords) { const p = W.eqWord(kd); steps(p, `word:${kd}`); truth(p); }
@@ -139,7 +144,7 @@ ok(W._eqProblems.length === 10, 'there should be ten guided problems');
 // ---- 3. the menu: five lessons in order, the problems, six exams, drills after the main list
 const subj = W.SUBJECTS.find((s) => s.id === 'y7eq');
 ok(!!subj && subj.year === 7, 'no Year 7 equations tile');
-const SOLVE = /^Solve:/, BR = /^Solve:.*\(/, BOTHX = /^Solve:.*[a-z].*=.*[a-z]/, CK = /Check by substituting/, TH = /^I think of a number/, PAR = /arrowed lines are parallel/, PER = /perimeter/, WD = /taxi|years old|consecutive|stickers/;
+const SOLVE = /^Solve:/, BR = /^Solve:.*\(/, BOTHX = /^Solve:.*[a-z].*=.*[a-z]/, CK = /Check by substituting/, TH = /^I think of a number/, PAR = /arrowed lines are parallel/, PER = /perimeter/, WD = /taxi|years old|consecutive|stickers|times as many/;
 const LESSONS = { 'eq7-les1': Array(10).fill(SOLVE), 'eq7-les2': Array(10).fill(SOLVE), 'eq7-les3': [BR, BR, BR, BR, BR, BR, CK, CK, CK, CK], 'eq7-les4': Array(10).fill(BOTHX), 'eq7-les5': [TH, TH, TH, TH, PAR, PAR, PAR, PER, WD, WD] };
 for (const [id, kinds] of Object.entries(LESSONS)) for (let r = 0; r < 20; r++) {
   const mm = W.buildMatchFor('y7eq', id, 10);
@@ -175,6 +180,18 @@ for (const l of exams) for (let r = 0; r < Math.max(5, REPS / 20); r++) {
     ok(st.check(String(p.answer)).correct && (st.hint || '').includes(String(p.answer)), `${q}: the hint does not give the answer`);
     truth(p);
   });
+}
+
+// ---- typed answers: a plain number is typed, not chosen
+for (const l of exams) for (let r = 0; r < 5; r++) for (const p of W.buildMatchFor('y7eq', l.id)) {
+  const st = p.steps[0], numeric = /^−?\d+(\.\d+)?$/.test(String(p.answer));
+  ok((st.mode === 'type') === numeric, `${l.name}: "${p.given}" (answer ${p.answer}) is ${st.mode}`);
+  if (!numeric) continue;
+  const A = String(p.answer), n = Number(A.replace('−', '-'));
+  ok(st.check(A).correct && st.check(A.replace('−', '-')).correct && st.check(` ${A} `).correct && st.check(n.toFixed(1)).correct, `typed: ${A} is refused in one of its spellings`);
+  ok(!st.check(String(n + 1)).correct && !st.check('').correct && !st.check(`x = ${A}`).correct && !st.check(String(-n || 7)).correct, `typed: a wrong entry is accepted for ${A}`);
+  const miss = st.check(String(n + 1)); ok(miss.id === 'g7-say' && !new RegExp(`(^|[^\\d.−])${A.replace('.', '\\.')}([^\\d.]|$)`).test(miss.ctx.msg), `typed: the wrong-answer message gives ${A} away`);
+  ok(/type the answer/.test(st.prompt), 'typed: the prompt still says choose');
 }
 
 console.log(`\n${checks} checks, ${fails} failure(s)`);

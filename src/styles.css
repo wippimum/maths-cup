@@ -560,3 +560,7 @@ button.build:hover { opacity: .85; }
 .drill-drawer > summary { cursor: pointer; font-weight: 700; padding: 6px 2px; list-style-position: inside; }
 .drill-drawer[open] { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .drill-drawer[open] > summary, .drill-drawer .lvl-group { flex-basis: 100%; }
+
+/* typed answers: a number pad in place of the option chips */
+#cardTray.keypad { display: grid; grid-template-columns: repeat(3, 64px); gap: 8px; justify-content: center; }
+#cardTray.keypad .piece { min-width: 0; font-size: 1.3rem; padding: 10px 0; }

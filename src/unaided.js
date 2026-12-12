@@ -63,6 +63,33 @@
   }
 
   // ============================================================================
+  // TYPED ANSWERS. Four options can be beaten without doing the question: put each one
+  // back into the equation and see which fits. The school paper offers no options, so
+  // where the answer is a plain number the exam asks for it to be TYPED.
+  //
+  // The step keeps its pool (nothing shows it in this mode). Numbers are compared as
+  // numbers, so -5, −5 and 5.0 are all read properly, and a wrong number is never
+  // answered with the right one.
+  const NUMERIC = /^[−-]?\d+(\.\d+)?$/;
+  const TYPE_PROMPT = 'Work it out on paper, then type the answer. No steps and no options — you decide what to do first.';
+  const toNum = (v) => Number(String(v).replace(/−/g, '-'));
+  function typedFrom(prob) {
+    if (!prob || !prob.steps || prob.steps.length !== 1) return prob;
+    const st = prob.steps[0];
+    if (st.mode !== 'pick' || st.multi || !st.pool || !NUMERIC.test(String(prob.answer)) || !st.check(String(prob.answer)).correct) return prob;
+    const want = toNum(prob.answer);
+    const check = (raw) => {
+      const v = Array.isArray(raw) ? raw[0] : raw, t = String(v == null ? '' : v).replace(/\s+/g, '').replace(/-/g, '−').replace(/^\+/, '');
+      if (t === '') return { correct: false, id: 'empty', ctx: {} };
+      if (!NUMERIC.test(t)) return { correct: false, id: 'g7-say', ctx: { msg: 'Type just the number, like 12 or −3 or 4.5. No letters, no units.' } };
+      if (toNum(t) === want) return { correct: true };
+      // never the step's own diagnosis here: for a number it reads "… = 5", which hands over the answer
+      return { correct: false, id: 'g7-say', ctx: { msg: `Not ${String(toNum(t)).replace('-', '−')}. Go back through your working one line at a time, then try again. Hint shows the method.` } };
+    };
+    return Object.assign({}, prob, { steps: [Object.assign({}, st, { mode: 'type', prompt: TYPE_PROMPT, check })] });
+  }
+
+  // ============================================================================
   // THE EXAM FORMAT, for any topic.
   //
   //   main   20 generators, in order of difficulty: question 1 is the gentlest
@@ -82,7 +109,9 @@
   }
   const EXAM_MAIN = 20, EXAM_BONUS = 2;
   function examPaper(cfg) {
-    const bare = cfg.bare || ((q) => (q && isSelfContained(q.steps[q.steps.length - 1]) ? unaidedFrom(q) : null));
+    const bare0 = cfg.bare || ((q) => (q && isSelfContained(q.steps[q.steps.length - 1]) ? unaidedFrom(q) : null));
+    // typed: true asks for plain-number answers to be typed instead of chosen
+    const bare = cfg.typed ? (q) => { const b = bare0(q); return b ? typedFrom(b) : b; } : bare0;
     if (cfg.main.length !== EXAM_MAIN || cfg.bonus.length !== EXAM_BONUS) throw new Error(`an exam is ${EXAM_MAIN} questions + ${EXAM_BONUS} bonus`);
     const run = cfg.seed == null ? (fn) => fn() : (fn) => seededRun(cfg.seed, fn);
     return run(() => {
@@ -100,7 +129,7 @@
     });
   }
 
-  const api = { unaidedFrom, unaidedIsSelfContained: isSelfContained, examPaper, seededRun, EXAM_MAIN, EXAM_BONUS };
+  const api = { unaidedFrom, typedFrom, unaidedIsSelfContained: isSelfContained, examPaper, seededRun, EXAM_MAIN, EXAM_BONUS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WAC = Object.assign(root.WAC || {}, api);
 })(typeof window !== 'undefined' ? window : globalThis);

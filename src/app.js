@@ -466,19 +466,25 @@
       });
     } else {
       $('buildRow').classList.remove('hidden');
-      const { pool } = buildPool(step);
+      const typed = mode === 'type';
+      // typed answers get a number pad, so an iPad needs no keyboard and the minus is one tap
+      const pool = typed ? ['7', '8', '9', '4', '5', '6', '1', '2', '3', '−', '0', '.'] : buildPool(step).pool;
+      tray.classList.toggle('keypad', typed);
       pool.forEach((tok) => {
         const c = document.createElement('button');
         c.className = 'piece'; c.innerHTML = mathHTML(tok);
-        c.onclick = () => { appendToken(tok); };
+        c.onclick = () => { if (typed) { const i = $('lineInput'); if (!i.disabled) i.value += tok; } else appendToken(tok); };
         tray.appendChild(c);
       });
       const inp = $('lineInput'); inp.value = ''; inp.disabled = false;
+      inp.placeholder = typed ? 'type your answer…' : 'tap the cards above to build your line…';
+      inp.setAttribute('inputmode', typed ? 'decimal' : 'text');
     }
+    if (mode !== 'type') tray.classList.remove('keypad');
   }
 
   function appendToken(tok) { const inp = $('lineInput'); inp.value = (inp.value + ' ' + tok).replace(/\s+/g, ' ').trim(); }
-  function backspaceToken() { const inp = $('lineInput'); const t = inp.value.trim().split(/\s+/); t.pop(); inp.value = t.join(' '); }
+  function backspaceToken() { const inp = $('lineInput'); if (stepMode(curStep()) === 'type') { inp.value = inp.value.slice(0, -1); return; } const t = inp.value.trim().split(/\s+/); t.pop(); inp.value = t.join(' '); }
 
   // Build-mode piece pool: correct tokens + wrong distractors, shuffled.
   function buildPool(step) {
@@ -513,8 +519,8 @@
     if (!step) return;
     const mode = stepMode(step);
     const input = currentInput(step);
-    if ((mode === 'build' && !input) || ((mode === 'choose' || mode === 'pick') && input.length === 0)) {
-      showFeedback('info', mode === 'build' ? 'Build your line first' : 'Tap your answer first', 'Then press Check ✓.');
+    if (((mode === 'build' || mode === 'type') && !input) || ((mode === 'choose' || mode === 'pick') && input.length === 0)) {
+      showFeedback('info', mode === 'build' ? 'Build your line first' : mode === 'type' ? 'Type your answer first' : 'Tap your answer first', 'Then press Check ✓.');
       return;
     }
     const res = step.check(input);
@@ -551,7 +557,7 @@
       game.stepMissed = true;
       showFeedback('bad', "Referee's whistle — try again 🟡", helpG(explain(res.id, res.ctx)));
       mascot('🙂', 'Nearly! Read the tip.', false);
-      if (mode === 'build') { $('lineInput').focus(); $('lineInput').select(); }
+      if (mode === 'build' || mode === 'type') { $('lineInput').focus(); $('lineInput').select(); }
     }
   }
 
@@ -586,7 +592,7 @@
     if (newlyEarned) game.earnedPromotion = true;
     persist(); refreshHeader(); renderSteps(); confetti(); sfx.goal();
     mascot(newlyEarned ? '🏅' : '🥳', newlyEarned ? 'Promotion secured!' : 'GOAAAL!', true);
-    if (stepMode(game.problem.steps[game.problem.steps.length - 1]) === 'build') $('lineInput').disabled = true;
+    if (['build', 'type'].includes(stepMode(game.problem.steps[game.problem.steps.length - 1]))) $('lineInput').disabled = true;
     const btn = $('nextBtn');
     btn.textContent = game.matchIndex >= matchLen() - 1 ? 'Full-time whistle 🏁' : 'Next problem ▶';
     btn.classList.remove('hidden');

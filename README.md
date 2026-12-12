@@ -150,6 +150,8 @@ works every answer out a second way, and counts the sticks the drawing code draw
 
 **Year 7 linear equations (build 62).** Topic 7 as its own tile (`src/equations7.js`): five lessons (one step, two steps, brackets and checking, unknowns on both sides, forming equations), ten guided problems, six exams of 20 + 2, and sixteen drills. Solving follows the balance method: every step names the move made to both sides and asks what the number side becomes. Forming equations starts from two angles on parallel lines (the drawings come from `geometry7.js`), then perimeters, equal sides and word problems. `test/test-equations7.js` puts every answer back into the printed equation.
 
+**Typed answers and the textbook audit (build 63).** In the equations and sequences exams a question whose answer is a number is now typed on a number pad instead of picked from four options (`typedFrom` in `src/unaided.js`, switched on with `typed: true` in `examPaper`). A wrong entry is refused without showing the answer. The equations tile gained the textbook kinds it lacked: `15 − x = 7`, negative coefficients, decimal answers, `3x/4 = 6`, `x/3 = 7 − 2x`, a rectangle with both sides as expressions, regular polygons, and "three times as many" word problems.
+
 Fractions gained the last two things on the school's list in the same build: reciprocals
 (of a fraction, a whole number, a mixed number) and division where one side is a whole number.
 
