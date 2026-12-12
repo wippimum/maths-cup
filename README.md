@@ -136,6 +136,18 @@ a drill drawer. A one-term like-terms answer is chosen, a two-term one is built 
 and accepted in either order. `test/test-algebra7.js` checks every answer by putting numbers
 in for the letters.
 
+**Year 7 sequences (build 61)** is the school's Topic 4, in `src/sequences7.js`. It covers
+what the class book and revision sheets ask: continuing a sequence (linear, below zero,
+decimals, Fibonacci-type, triangular, geometric), missing terms, the four types, square,
+cube and triangular numbers, terms from an nth term (including `100 − 3n` and rules with
+`n²`), finding the nth term, "which term is 41?", "is 97 in the sequence?" and stick
+patterns drawn as SVG. The nth term follows the book's method (difference, times table
+underneath, what turns one into the other), and that last question is a step of its own
+because the usual slip is its sign: `5n + 3` for 2, 7, 12, 17. The final answer is built
+from cards with both signs on the table, or typed, and `1 + 5n` and `13 − 3n` are accepted.
+Five lessons, ten guided problems, six exams, a drill drawer. `test/test-sequences7.js`
+works every answer out a second way, and counts the sticks the drawing code draws.
+
 Fractions gained the last two things on the school's list in the same build: reciprocals
 (of a fraction, a whole number, a mixed number) and division where one side is a whole number.
 
