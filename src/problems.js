@@ -681,11 +681,27 @@
   // tile. The two bonus questions are the multi-step ones: there are no word problems in
   // this topic, so "problem solving" means a chain of facts or an equation.
   const A7 = { not: () => T.lessonNotation(), facts: () => T.angFacts(), spot: () => T.parSpot(), let: () => T.parLetters(),
-    F: () => T.parOne('corresponding'), Z: () => T.parOne('alternate'), C: () => T.parOne('cointerior'), any: () => T.parOne(),
+    F: () => T.parOne('corresponding'), Z: () => T.parOne('alternate'), C: () => T.parOne('cointerior'), any: () => T.parOne(), reflex: () => T.parReflex(),
     conv: () => T.parConverse(), chain: () => T.parChain(), tri: () => T.parTriangle(['between', 'cut', 'bow']), triH: () => T.parTriangle(), alg: () => T.parAlgebra() };
   const y7AngExam = (k) => T.examPaper({ typed: true,
-    main: [A7.not, A7.not, A7.facts, A7.facts, A7.facts, A7.spot, A7.spot, A7.let, A7.F, A7.Z, A7.C, A7.any, A7.any, A7.conv, A7.chain, A7.chain, A7.tri, k % 2 ? A7.conv : A7.chain, A7.tri, A7.alg],
+    main: [A7.not, A7.not, A7.facts, A7.facts, A7.facts, A7.spot, A7.spot, A7.let, A7.F, A7.Z, A7.C, A7.any, A7.any, A7.conv, A7.chain, A7.reflex, A7.tri, k % 2 ? A7.conv : A7.chain, A7.tri, A7.alg],
     bonus: k % 3 === 0 ? [A7.chain, A7.triH] : k % 3 === 1 ? [A7.triH, A7.alg] : [A7.alg, A7.triH] });
+  // Quadrilaterals on the exam format. Names, properties and symmetry come first, the angle
+  // work after, and the two bonus questions are the two-angle ones.
+  // Some guided questions keep their real question in a step ("So how many lines of symmetry?",
+  // the statement to judge, the clues). With the steps gone the exam must say it in the question.
+  const rightOf = (st) => st.pool.find((v) => { try { return st.check(v).correct; } catch (e) { return st.check([v]).correct; } });
+  const S7 = { tree: () => T.shapeTree(true), asn: () => T.shapeASN(true),
+    notes: () => { for (;;) { const p = T.lessonQuad(); if (/^Which shape is this\?/.test(p.given)) return p; } },
+    sym: () => { const p = T.shapeSym(true); return Object.assign({}, p, { sig: `${p.sig}:turn`, given: `${p.given.split('.')[0]}. What is its order of rotational symmetry?`, answer: String(p.answer).replace(/\D/g, '') }); },
+    lines: () => { const p = T.shapeSym(true), steps = p.steps.slice(0, -1), last = steps[steps.length - 1]; return Object.assign({}, p, { sig: `${p.sig}:lines`, steps, given: `${p.given.split('.')[0]}. How many lines of symmetry does it have?`, answer: String(rightOf(last)) }); },
+    tf: () => { const p = T.shapeTF(), last = p.steps[p.steps.length - 1]; return Object.assign({}, p, { sig: `${p.sig}:${last.prompt}`, given: `${p.given} ${last.prompt}` }); },
+    clue: () => { const p = T.shapeClues(), last = p.steps[p.steps.length - 1], clues = p.steps.map((s) => (String(s.prompt).match(/“[^”]+”/) || [''])[0]).filter(Boolean);
+      last.pool = p.steps[0].pool.slice(); return Object.assign({}, p, { given: `Which quadrilateral am I? ${clues.join(' ')}` }); },
+    qa: () => T.quadAngles(), par: () => T.quadSpecial('parallelogram'), rh: () => T.quadSpecial('rhombus'), kite: () => T.quadSpecial('kite'), kite2: () => T.quadSpecial('kite2'), iso: () => T.quadSpecial('isotrap'), trap: () => T.quadSpecial('trap'), rtrap: () => T.quadSpecial('righttrap') };
+  const y7ShapeExam = (k) => T.examPaper({ typed: true,
+    main: [S7.notes, S7.notes, S7.tree, S7.tree, S7.lines, S7.sym, S7.tf, S7.tf, S7.asn, S7.asn, S7.clue, S7.clue, S7.qa, S7.par, S7.iso, S7.rtrap, S7.kite, S7.qa, k % 2 ? S7.par : S7.iso, k % 2 ? S7.kite : S7.rtrap],
+    bonus: k % 3 === 0 ? [S7.trap, S7.kite2] : k % 3 === 1 ? [S7.rh, S7.trap] : [S7.kite2, S7.rh] });
   const EXAM = (key, k, paper, group) => ({ id: `${key}-exam${k}`, group, name: `Exam ${k}`, badge: '🎓', len: 22, exam: { main: 20, bonus: 2 },
     build: (n) => { const all = paper(k); return n ? all.slice(0, n) : all; },
     generate: () => { const all = paper(k); return all[Math.floor(Math.random() * all.length)]; } });
@@ -942,7 +958,7 @@
       LESSON('alg7-les2', 'Lessons · ten questions, easy to hard', 'Lesson 2: collecting like terms', '🧲',
         [1, 1, 2, 2, 3, 3, 3, 4, 4, 5].map((t) => () => T.algCollect(t))),
       LESSON('alg7-les3', 'Lessons · ten questions, easy to hard', 'Lesson 3: substitution', '🔢',
-        [() => T.subOne(), () => T.subOne(), () => T.substitute(false), () => T.substitute(false), () => T.subPowers(), () => T.subPowers(), () => T.substituteHarder(), () => T.substitute(true), () => T.subFormula('v'), () => T.subFormula()]),
+        [() => T.subOne(), () => T.subOne(), () => T.substitute(false), () => T.subPowers(), () => T.substituteHarder(), () => T.substitute(true), () => T.algSubNeg('sq'), () => T.algSubNeg(pick(['ksq', 'axby2'])), () => T.algSubNeg('abc'), () => T.subFormula()]),
       LESSON('alg7-les4', 'Lessons · ten questions, easy to hard', 'Lesson 4: expanding brackets, then simplifying', '🪟',
         [() => T.algExpand('num'), () => T.algExpand('coef'), () => T.algExpand('neg'), () => T.algExpand('letter'), () => T.algExpand('term'), () => T.algExpandSimplify('plus'), () => T.algExpandSimplify('minus'), () => T.algExpandSimplify('lead'), () => T.algExpandSimplify('two'), () => T.algExpand(pick(['area', 'perim']))]),
       { id: 'alg7-ps', group: 'Problem solving · step by step', name: 'Problems 1–10: write it, then use it', badge: '🧩', generate: () => T.algProblems() },
@@ -957,13 +973,13 @@
       { id: 'alg7-sub1', group: 'Drill · substitution', drill: true, name: 'One letter: y = 12 − x', badge: '1️⃣', generate: () => T.subOne() },
       { id: 'alg7-sub2', group: 'Drill · substitution', drill: true, name: 'Two letters: 3a + 2b', badge: '2️⃣', generate: () => (Math.random() < 0.7 ? T.substitute(false) : T.substituteHarder()) },
       { id: 'alg7-pow', group: 'Drill · substitution', drill: true, name: 'Powers: mn² and m − n²', badge: '²', generate: () => T.subPowers() },
-      { id: 'alg7-neg', group: 'Drill · substitution', drill: true, name: 'Substituting negatives', badge: '±', generate: () => T.substitute(true) },
+      { id: 'alg7-neg', group: 'Drill · substitution', drill: true, name: 'Substituting negatives: 3a − 2b, (−4)², 2abc', badge: '±', generate: () => (Math.random() < 0.4 ? T.substitute(true) : T.algSubNeg()) },
       { id: 'alg7-form', group: 'Drill · substitution', drill: true, name: 'Real formulas: v = u + at', badge: '🚀', generate: () => T.subFormula() },
     ] },
     // Year 7 Topic 4: Sequences, built from the class book and the two revision sheets.
     { id: 'y7seq', year: 7, name: 'Sequences: continue, nth term, is it in?', icon: '🔢', blurb: 'Topic 4. Five lessons, ten guided problems, then six exams of 20 questions + 2 bonus. Single skills are in the drill drawer.', levels: [
-      LESSON('seq7-les1', 'Lessons · ten questions, easy to hard', 'Lesson 1: continue a sequence, missing terms', '➡️',
-        [() => T.seqNext('up'), () => T.seqNext('up'), () => T.seqNext('down'), () => T.seqNext('down'), () => T.seqNext('neg'), () => T.seqNext('neg'), () => T.seqNext('dec'), () => T.seqNext('dec'), () => T.seqMissing(), () => T.seqMissing()]),
+      LESSON('seq7-les1', 'Lessons · ten questions, easy to hard', 'Lesson 1: build a sequence from its rule, continue it, missing terms', '➡️',
+        [() => T.seqGenerate('add'), () => T.seqGenerate('sub'), () => T.seqGenerate(pick(['cross', 'dec', 'mul'])), () => T.seqNext('up'), () => T.seqNext('down'), () => T.seqNext('neg'), () => T.seqNext('neg'), () => T.seqNext('dec'), () => T.seqMissing(), () => T.seqMissing()]),
       LESSON('seq7-les2', 'Lessons · ten questions, easy to hard', 'Lesson 2: special sequences and their types', '🌻',
         [() => T.seqNext('fib'), () => T.seqNext('fib'), () => T.seqNext('tri'), () => T.seqNext('sq'), () => T.seqNext('geo'), () => T.seqSpecial('sqn'), () => T.seqSpecial('cbn'), () => T.seqSpecial('trn'), () => T.seqType(pick(['lin', 'geo'])), () => T.seqType(pick(['fib', 'quad']))]),
       LESSON('seq7-les3', 'Lessons · ten questions, easy to hard', 'Lesson 3: using the nth term', '🧮',
@@ -974,6 +990,7 @@
         [() => T.seqPosition(), () => T.seqPosition(), () => T.seqPosition(), () => T.seqIsIn(true), () => T.seqIsIn(false), () => T.seqIsIn(), () => T.seqPicture('count'), () => T.seqPicture('nth'), () => T.seqPicture('big'), () => T.pWhich()]),
       { id: 'seq7-ps', group: 'Problem solving · step by step', name: 'Problems 1–10: patterns, savings, first term over 100', badge: '🧩', generate: () => T.seqProblems() },
       ...[1, 2, 3, 4, 5, 6].map((k) => EXAM('seq7', k, (n) => T.seqExamPaper(n), 'Exams · no steps, just the answer')),
+      { id: 'seq7-gen', group: 'Drill · continuing', drill: true, name: 'First five terms from a first term and a rule', badge: '🌱', generate: () => T.seqGenerate() },
       { id: 'seq7-next', group: 'Drill · continuing', drill: true, name: 'Next term: up, down, below zero, decimals', badge: '➡️', generate: () => T.seqNext(pick(['up', 'down', 'neg', 'dec'])) },
       { id: 'seq7-miss', group: 'Drill · continuing', drill: true, name: 'Missing terms', badge: '▢', generate: () => T.seqMissing() },
       { id: 'seq7-fib', group: 'Drill · special sequences', drill: true, name: 'Fibonacci-type, triangular, geometric', badge: '🌻', generate: () => T.seqNext(pick(['fib', 'fib', 'tri', 'geo', 'sq'])) },
@@ -1050,7 +1067,7 @@
       { id: 'eq7-both2', group: 'Drill · unknowns on both sides', drill: true, name: 'Both sides: 2x + 15 = 5x + 3, 4x + 1 = 22 − 3x', badge: '🔁', generate: () => T.eqBoth(pick(['small', 'negx', 'frac'])) },
       { id: 'eq7-both3', group: 'Drill · unknowns on both sides', drill: true, name: 'Both sides with brackets', badge: '🧱', generate: () => T.eqBoth(pick(['br', 'br2'])) },
       { id: 'eq7-think', group: 'Drill · forming equations', drill: true, name: 'I think of a number', badge: '💭', generate: () => T.eqThink() },
-      { id: 'eq7-ang', group: 'Drill · forming equations', drill: true, name: 'Angles on parallel lines: (x + 25)° and 70°', badge: '📐', generate: () => (Math.random() < 0.75 ? T.eqAngle() : T.eqAngleBoth()) },
+      { id: 'eq7-ang', group: 'Drill · forming equations', drill: true, name: 'Angles on parallel lines: (x + 25)° and 70°', badge: '📐', generate: () => { const r = Math.random(); return r < 0.5 ? T.eqAngle() : r < 0.75 ? T.eqAngleBoth() : T.eqAngleSize(); } },
       { id: 'eq7-shape', group: 'Drill · forming equations', drill: true, name: 'Perimeters, equal sides, angles in a triangle', badge: '🔺', generate: () => pick([() => T.eqPerimeter(), () => T.eqEqualSides(), () => T.eqShapeAngles()])() },
       { id: 'eq7-word', group: 'Drill · forming equations', drill: true, name: 'Word problems', badge: '🗣️', generate: () => T.eqWord() },
     ] },
@@ -1097,6 +1114,7 @@
       { id: 'a7r-spot', group: 'Revision · the lesson', name: 'Spot the pair: F, Z or C', badge: '👀', generate: () => T.parSpot() },
       { id: 'a7r-mixed', group: 'Revision · the lesson', name: 'Which rule? (class worksheet a–h)', badge: '🤔', generate: () => T.parOne() },
       { id: 'a7r-chain', group: 'Revision · the lesson', name: 'Two steps', badge: '🧗', generate: () => T.parChain() },
+      { id: 'a7r-reflex', group: 'Revision · the lesson', name: 'A reflex angle first, then F, Z or C', badge: '🔄', generate: () => T.parReflex() },
       { id: 'a7r-tri', group: 'Revision · the lesson', name: 'Triangles in parallel lines (worksheet k, l)', badge: '🔻', generate: () => T.parTriangle(['between', 'cut', 'bow']) },
       { id: 'a7r-solo', group: 'Revision · the lesson', name: 'Exam Practice: no steps, just the answer', badge: '🔥', generate: () => T.angSolo() },
       ...[1, 2, 3, 4, 5, 6].map((k) => EXAM('a7', k, y7AngExam, 'Exams · 20 questions + 2 bonus, no steps')),
@@ -1109,12 +1127,13 @@
       { id: 'a7h-conv', group: 'Homework · Parallel Lines sheet', name: 'Like Q9: parallel or not?', badge: '⚖️', generate: () => T.parConverse() },
       { id: 'a7h-alg', group: 'Homework · Parallel Lines sheet', name: 'Like Q16: algebra', badge: '🧮', generate: () => T.parAlgebra() },
     ] },
-    { id: 'y7shape', year: 7, name: 'Quadrilaterals', icon: '🔷', blurb: 'Topic 5. Revision = the lesson in his book (the 7 shapes and their properties). Homework = the Quadrilaterals sheet, question by question.', levels: [
+    { id: 'y7shape', year: 7, name: 'Quadrilaterals', icon: '🔷', blurb: 'Topic 5. Revision = the lesson in his book (the 7 shapes and their properties). Homework = the Quadrilaterals sheet, question by question. Then six exams of 20 + 2.', levels: [
       { id: 's7r-notes', group: 'Revision · the lesson', name: 'The 7 shapes from your notes', badge: '📒', generate: () => T.lessonQuad() },
       { id: 's7r-tree', group: 'Revision · the lesson', name: 'Name it, step by step', badge: '🌳', generate: () => T.shapeTree(true) },
       { id: 's7r-have', group: 'Revision · the lesson', name: 'Which shapes have this property?', badge: '✅', generate: () => T.shapeHave(true) },
       { id: 's7r-angles', group: 'Revision · the lesson', name: 'Angles in parallelograms, rhombuses, trapeziums, kites', badge: '🪁', generate: () => T.quadSpecial() },
       { id: 's7r-solo', group: 'Revision · the lesson', name: 'Exam Practice: no steps, just the answer', badge: '🔥', generate: () => T.shapeSolo() },
+      ...[1, 2, 3, 4, 5, 6].map((k) => EXAM('s7', k, y7ShapeExam, 'Exams · 20 questions + 2 bonus, no steps')),
       { id: 's7h-sheet1', group: 'Homework · Quadrilaterals sheet', name: 'The real sheet: Q1–Q10', badge: '📝', generate: () => T.sheetA1() },
       { id: 's7h-sheet2', group: 'Homework · Quadrilaterals sheet', name: 'The real sheet: Q5–Q14', badge: '📝', generate: () => T.sheetA2() },
       { id: 's7h-name', group: 'Homework · Quadrilaterals sheet', name: 'Like Q1–Q6: name the shape', badge: '🏷️', generate: () => T.shapeTree(true) },

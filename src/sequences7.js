@@ -136,6 +136,31 @@
     ], [`rule: ${rule}`, `next term = ${expr}`, `= ${f(next)}`]);
   }
 
+  // ---- generate a sequence from its first term and its term-to-term rule (the notebook's opening exercise)
+  const GEN_KINDS = ['add', 'sub', 'cross', 'dec', 'mul'];
+  function seqGenerate(kind) {
+    const kd = kind || pick(GEN_KINDS);
+    let first, t, rule, op, wrongT;
+    if (kd === 'mul') {
+      const r = pick([2, 2, 3, 3, 4, 5, 10]); first = rand(1, r === 10 ? 9 : 5);
+      t = [0, 1, 2, 3, 4].map((i) => first * Math.pow(r, i)); rule = `multiply by ${r}`; op = (v) => `${f(v)} × ${r}`;
+      wrongT = arith(first, first * r - first, 5);
+    } else {
+      const d = kd === 'add' ? rand(2, 9) : kd === 'sub' ? -rand(2, 9) : kd === 'cross' ? -rand(3, 8) : pick([0.5, 1.5, 2.5, 0.2, 0.4, -0.5, -1.5]);
+      first = kd === 'add' ? rand(1, 20) : kd === 'sub' ? rand(50, 99) : kd === 'cross' ? rand(4, 14) : d < 0 ? rand(4, 20) : rand(1, 12);
+      t = arith(first, d, 5); rule = d > 0 ? `add ${f(d)}` : `subtract ${f(-d)}`; op = (v) => `${f(v)} ${d > 0 ? '+' : MI} ${f(Math.abs(d))}`;
+      wrongT = arith(first, -d, 5);
+    }
+    const shifted = [...t.slice(1), kd === 'mul' ? t[4] * (t[1] / t[0]) : r1(2 * t[4] - t[3])];
+    const slip = t.slice(); slip[4] = r1(t[4] + (kd === 'mul' ? t[1] : 1));
+    return finish(`gen:${kd}:${f(first)}|${rule}`, `The first term of a sequence is ${f(first)}. The term-to-term rule is “${rule}”. Write down the first five terms.`, list(t), [
+      nStep({ key: 't2', prompt: `The first term is given: ${f(first)}. Use the rule once for the 2nd term:  ${op(t[0])} = ?`, answer: t[1], wrongs: [wrongT[1], t[2], t[0]], expr: op(t[0]), why: `A term-to-term rule tells you how to get from each term to the next one. The first term is not changed: it is where you start.`, resultText: `2nd term: ${f(t[1])}` }),
+      nStep({ key: 't3', prompt: `Use the rule again on the 2nd term:  ${op(t[1])} = ?`, answer: t[2], wrongs: [wrongT[2], t[3], t[1]], expr: op(t[1]), why: `Always apply the rule to the term you have just found, not to the first term again.` + (t[2] < 0 && t[1] >= 0 ? ` Going below zero is fine: keep counting down the number line.` : ''), resultText: `3rd term: ${f(t[2])}` }),
+      sStep({ key: 'ans', prompt: 'Carry on twice more. Which list shows the first five terms?', answer: list(t), wrongs: [list(shifted), list(slip), list(wrongT)], hint: `${list(t)}.`,
+        why: `Five terms means the first term and four uses of the rule. Leaving out the first term, ${list(shifted)}, is the common slip.`, resultText: list(t) }),
+    ], [`rule: ${rule}`, ...[0, 1, 2, 3].map((i) => `${op(t[i])} = ${f(t[i + 1])}`), `first five terms: ${list(t)}`]);
+  }
+
   // ---- missing terms: the book's three steps (difference, divide into steps, fill in)
   function seqMissing() {
     const d = pick([2, 3, 4, 5, 6, 7, 8, 9, 11, 12, -2, -3, -4, -5, -6, -7, -9, -11, -20]), first = d > 0 ? rand(-9, 20) : rand(-5, 40);
@@ -523,7 +548,7 @@
 
   // ============================================================ the exam: 20 + 2
   const EXAM_MAIN = (k) => [
-    () => seqNext('up'), () => seqNext(pick(['down', 'neg'])), () => seqNext('dec'), seqMissing, () => seqNext('fib'),
+    () => seqGenerate(['add', 'sub', 'cross', 'dec', 'mul', 'cross'][k - 1]), () => seqNext(pick(['up', 'down', 'neg'])), () => seqNext('dec'), seqMissing, () => seqNext('fib'),
     () => seqNext(pick(['tri', 'sq', 'geo'])), () => seqSpecial(), () => seqType(pick(['lin', 'geo'])), () => seqType(pick(['fib', 'quad', 'lin'])), () => seqFirst('lin'),
     () => seqTerm('lin'), () => seqTerm('neg'), () => (k % 2 ? seqTerm('sq') : seqFirst('sq')), () => seqNth(pick(['up', 'mult', 'one'])), () => seqNth('upneg'),
     () => seqNth(pick(['neg', 'upneg'])), () => seqNth(pick(['down', 'downneg'])), seqPosition, () => seqIsIn(), () => seqPicture(k % 2 ? 'nth' : 'big'),
@@ -535,7 +560,7 @@
     return T().examPaper({ typed: true, main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]] });
   }
 
-  const api = { seqNext, seqMissing, seqType, seqSpecial, seqFirst, seqTerm, seqNth, seqPosition, seqIsIn, seqPicture, seqProblems, seqExamPaper,
+  const api = { seqGenerate, _seqGenKinds: GEN_KINDS, seqNext, seqMissing, seqType, seqSpecial, seqFirst, seqTerm, seqNth, seqPosition, seqIsIn, seqPicture, seqProblems, seqExamPaper,
     pWhich, pPicIsIn, pCtxTerm, pCtxWhen, pTwoTerms, pFirstOver, pFib,
     _seqProblems: PROBLEMS, _seqShapes: SHAPES, _seqNextKinds: NEXT_KINDS, _seqNthKinds: NTH_KINDS, _seqCtx: CTX.length };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

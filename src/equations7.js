@@ -314,6 +314,18 @@
   }
   // the same drawing with an expression at BOTH angles (unknowns on both sides), from geometry7.js
   function eqAngleBoth() { const p = T().parAlgebra(); return Object.assign({}, p, { subject: SUBJ, sig: `ab:${p.sig}`, given: PAR_GIVEN, answer: String(p.algebra.x0) }); }
+  // the notebook's version does not stop at x: "work out the size of the marked angle"
+  function eqAngleSize() {
+    const p = T().parAlgebra(), A = p.algebra, e1 = p.sig.slice(3).split('|')[0], size = A.a * A.x0 + A.b;
+    const steps = p.steps.slice(), xs = steps[steps.length - 1];
+    xs.isAnswer = false;
+    const expr = `${A.a} × ${A.x0} ${A.b < 0 ? MI : '+'} ${Math.abs(A.b)}`;
+    const last = nStep({ key: 'size', prompt: `x = ${A.x0} is not the final answer here. Put it back into (${e1})°:   ${expr} = ?`, answer: size, wrongs: [A.x0, 180 - size, A.a * A.x0, A.a + A.x0 + A.b], expr,
+      why: `The question asks for the angle, not for x. Substituting x back into the expression gives the size of the angle.`, resultText: `the angle is ${size}°` });
+    last.isAnswer = true; last.longWay = `${xs.longWay || ''}\nangle = ${expr} = ${size}°`.trim();
+    steps.push(last);
+    return Object.assign({}, p, { subject: SUBJ, sig: `az:${p.sig}`, steps, given: `The arrowed lines are parallel. Form an equation, find x, then work out the size, in degrees, of the angle marked (${e1})°.`, answer: String(size) });
+  }
   // angles on a line, round a point, in a triangle
   function eqShapeAngles() { const p = T().angAlgebra(); return Object.assign({}, p, { subject: SUBJ, sig: `as:${p.sig}`, given: p.given.replace('Find the value of x.', 'Form an equation and find the value of x.'), answer: String(p.algebra.x0) }); }
 
@@ -414,7 +426,7 @@
 
   // ============================================================ ten guided problems
   const PROBLEMS = [() => eqThink('mul'), () => eqThink('br'), () => eqAngle(pick(['corresponding', 'alternate'])), () => eqAngle('cointerior'), eqShapeAngles,
-    () => eqPerimeter('tri'), () => eqPerimeter(pick(['rect', 'rect2', 'regular'])), () => eqWord(pick(['taxi', 'times'])), () => eqWord(pick(['ages', 'consec'])), () => pick([eqAngleBoth, eqEqualSides, () => eqWord('same')])()];
+    () => eqPerimeter('tri'), () => eqPerimeter(pick(['rect', 'rect2', 'regular'])), () => eqWord(pick(['taxi', 'times'])), () => eqWord(pick(['ages', 'consec'])), () => pick([eqAngleBoth, eqAngleSize, eqEqualSides, () => eqWord('same')])()];
   let pi = 0;
   const eqProblems = () => PROBLEMS[pi++ % PROBLEMS.length]();
 
@@ -425,14 +437,14 @@
     () => eqTwo('take'), () => eqTwo(pick(['half', 'fracx'])), () => eqBracket('pos'), () => eqBracket('neg'), () => eqCheck(),
     () => eqBoth('pos'), () => eqBoth('mix'), () => eqBoth(['small', 'negx', 'frac'][k % 3]), () => eqBoth(k % 2 ? 'br' : 'br2'), () => eqThink(),
   ];
-  const BONUS_A = [() => eqAngle(pick(['corresponding', 'alternate'])), () => eqPerimeter(pick(['rect', 'rect2'])), () => eqWord('taxi'), eqShapeAngles, () => eqPerimeter('tri'), () => eqAngle('cointerior')];
-  const BONUS_B = [() => eqWord('same'), eqAngleBoth, eqEqualSides, () => eqWord('ages'), () => (Math.random() < 0.5 ? eqWord('times') : eqPerimeter('regular')), () => eqWord('consec')];
+  const BONUS_A = [() => eqAngle(pick(['corresponding', 'alternate'])), () => eqPerimeter(pick(['rect', 'rect2'])), () => eqWord('taxi'), eqShapeAngles, () => eqPerimeter('tri'), eqAngleSize];
+  const BONUS_B = [() => eqWord('same'), eqAngleSize, eqEqualSides, () => eqWord('ages'), () => (Math.random() < 0.5 ? eqWord('times') : eqPerimeter('regular')), () => eqWord('consec')];
   function eqExamPaper(k) {
     const i = ((k - 1) % 6 + 6) % 6;
     return T().examPaper({ typed: true, main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]] });
   }
 
-  const api = { eqOne, eqTwo, eqBracket, eqCheck, eqBoth, eqThink, eqAngle, eqAngleBoth, eqShapeAngles, eqPerimeter, eqEqualSides, eqWord, eqProblems, eqExamPaper,
+  const api = { eqAngleSize, eqOne, eqTwo, eqBracket, eqCheck, eqBoth, eqThink, eqAngle, eqAngleBoth, eqShapeAngles, eqPerimeter, eqEqualSides, eqWord, eqProblems, eqExamPaper,
     _eqProblems: PROBLEMS, _eqOne: ONE, _eqTwo: TWO, _eqBoth: BOTH, _eqThink: THINK, _eqWords: WORDS, _eqPerim: PERIM };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WAC = Object.assign(root.WAC || {}, api);

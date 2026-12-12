@@ -191,6 +191,10 @@
       K.arc(S(P[i]), posStart(phi, th, pos), angleAt(th, pos), { label: lab.t, kind: lab.kind || 'given', wedge: lab.wedge });
       K.geo[K.geo.length - 1].value = angleAt(th, pos);
     });
+    if (sp.reflex) {   // the angle that goes the long way round one position: 360° minus the angle there
+      const i = +sp.reflex.key[0], pos = sp.reflex.key.slice(1), inner = angleAt(th, pos);
+      K.arc(S(P[i]), posStart(phi, th, pos) + inner, 360 - inner, { label: sp.reflex.t, kind: 'given', r: 31 });
+    }
     [0, 1].forEach((i) => {
       if (!sp.pts || !sp.pts[i]) return;
       const free_ = ['BR', 'TL', 'BL', 'TR'].filter((p) => !used[i + p])[0] || 'BR';
@@ -530,6 +534,23 @@
         hint: `180 − ${gv} = ${xv}.`, why: RS[rk] + '.', longWay: `x and ${gv}° make ${SHAPE[rk]}\n${RS[rk]}\nx = 180 − ${gv} = ${xv}°`, resultText: `x = ${xv}°`, expr: `180 − ${gv}`, isAnswer: true }));
     }
     return { subject: 'y7ang', sig: `p1:${g}${x}:${th}:${phi}`, given: 'The arrowed lines are parallel. Find x.', diagram: d.svg, answer: `${xv}°`, geo: d.geo, theta: th, steps };
+  }
+
+  /* ---- 8b. A reflex angle first (class worksheet, 24 Nov): round the point, then F, Z or C ---- */
+  function parReflex() {
+    const rel = pick(['corresponding', 'alternate', 'cointerior']), th = niceTheta(), phi = pick([0, 0, 0, -18, 16]);
+    const [g, x] = pairOf(rel), gv = valueOf(th, g), xv = valueOf(th, x), rk = REL2[rel], R = 360 - gv;
+    const d = parallel({ phi, theta: th, labels: { [g]: { t: 'y', kind: 'step' }, [x]: { t: 'x', kind: 'unknown' } }, reflex: { key: g, t: `${R}°` } });
+    const steps = [
+      reasonStep('fact', 'point', `The ${R}° goes the long way round the point, and y fills the gap. Which fact links them?`, ['point', 'line', 'vert', 'coint']),
+      nStep({ key: 'y', prompt: `y = 360 − ${R} = ?`, answer: gv, traps: { [Math.abs(180 - R)]: 'Round a point is 360°, not 180°.', [R - 180]: 'Take the reflex angle away from 360.' }, hint: `360 − ${R} = ${gv}.`, why: RS.point + '.', resultText: `y = ${gv}°`, expr: `360 − ${R}` }),
+      shapeStep('shape', rk, 'Now trace from y to x along the lines. What shape do they make?', 'y'),
+    ];
+    if (EQUAL[rk]) steps.push(nStep({ key: 'x', prompt: 'They are equal. So x = ?', answer: xv, traps: Object.assign({ [R]: `${R}° is the reflex angle. x matches y.` }, trapsFor(rk, gv, xv)), hint: `x is the same as y = ${gv}°.`, why: RS[rk] + '.',
+      longWay: `y = 360 − ${R} = ${gv}° (${RS.point.toLowerCase()})\nx and y make ${SHAPE[rk]}\n${RS[rk]}\nx = ${xv}°`, resultText: `x = ${xv}°`, expr: `the same as ${gv}`, isAnswer: true }));
+    else steps.push(nStep({ key: 'x', prompt: `They add up to 180°. x = 180 − ${gv} = ?`, answer: xv, traps: Object.assign({ [R]: `${R}° is the reflex angle, not x.` }, trapsFor(rk, gv, xv)), hint: `180 − ${gv} = ${xv}.`, why: RS[rk] + '.',
+      longWay: `y = 360 − ${R} = ${gv}° (${RS.point.toLowerCase()})\nx and y make ${SHAPE[rk]}\n${RS[rk]}\nx = 180 − ${gv} = ${xv}°`, resultText: `x = ${xv}°`, expr: `180 − ${gv}`, isAnswer: true }));
+    return { subject: 'y7ang', sig: `prx:${g}${x}:${th}:${phi}`, given: 'The arrowed lines are parallel. Find x.', diagram: d.svg, answer: `${xv}°`, geo: d.geo, theta: th, steps };
   }
 
   /* ---- 9. Two steps: a stepping-stone angle y ---- */
@@ -1026,8 +1047,29 @@
   }
 
   /* ---- S8. Angles in SPECIAL quadrilaterals: use the properties ---- */
-  function quadSpecial() {
-    const kind = pick(['parallelogram', 'kite', 'isotrap', 'rhombus', 'kite2']);
+  function quadSpecial(only) {
+    const kind = only || pick(['parallelogram', 'kite', 'isotrap', 'rhombus', 'kite2', 'trap', 'righttrap']);
+    // a plain trapezium (class book, 1 Dec): no symmetry to lean on, only the two co-interior pairs
+    if (kind === 'trap' || kind === 'righttrap') {
+      let A, B, pts;
+      do { A = kind === 'righttrap' ? 90 : rand(55, 82); B = rand(42, 78); pts = Math.abs(A - B) < 6 ? null : quadFromAngles(A, B, 180 - B, 7, rand(3, 4)); } while (!pts);
+      const P = toScreen(pts, 320, 210), x = 180 - A, y = 180 - B;
+      if (kind === 'righttrap') {
+        const q = quadSVG(P, { angles: [{ i: 0, t: '90°' }, { i: 1, t: `${B}°` }, { i: 2, t: 'x', kind: 'unknown' }] });
+        return { subject: 'y7shape', sig: `tzr:${B}`, given: 'This is a trapezium with a right angle. Find x.', diagram: q.svg, answer: `${y}°`, geo: q.geo,
+          steps: [
+            oStep({ key: 'rule', prompt: `x and the ${B}° are on the same slanted side, between the two parallel sides. So they…`, options: ['add up to 180° (co-interior)', 'are equal', 'add up to 90°'], answer: 'add up to 180° (co-interior)', wrong: { 'are equal': 'Only an isosceles trapezium has equal pairs, and this one is not symmetrical.', 'add up to 90°': 'The right angle is in another corner. These two add up to 180°.' }, hint: 'Between parallel sides: co-interior, 180°.', why: RS.coint + '.', resultText: 'add to 180°' }),
+            nStep({ key: 'x', prompt: `So x = 180 − ${B} = ?`, answer: y, traps: { [B]: 'They are not equal: they add up to 180°.', [90 - B]: 'Use 180, not 90.', [90]: 'The 90° belongs to the other side of the trapezium.' }, hint: `180 − ${B} = ${y}.`, why: RS.coint + '.', longWay: `co-interior angles add up to 180°\nx = 180 − ${B} = ${y}°`, resultText: `x = ${y}°`, expr: `180 − ${B}`, isAnswer: true }),
+          ] };
+      }
+      const q = quadSVG(P, { angles: [{ i: 0, t: `${A}°` }, { i: 1, t: `${B}°` }, { i: 3, t: 'x', kind: 'step' }, { i: 2, t: 'y', kind: 'unknown' }] });
+      return { subject: 'y7shape', sig: `tz:${A},${B}`, given: 'This is a trapezium. Find x, then y.', diagram: q.svg, answer: `${y}°`, geo: q.geo,
+        steps: [
+          oStep({ key: 'rule', prompt: `x is above the ${A}°, on the same slanted side. Both sit between the two parallel sides. So they…`, options: ['add up to 180° (co-interior)', 'are equal', 'add up to 360°'], answer: 'add up to 180° (co-interior)', wrong: { 'are equal': 'That works only in an isosceles trapezium. This one has two different bottom angles, so it is not symmetrical.', 'add up to 360°': 'All four add to 360°. Two on one slanted side add to 180°.' }, hint: 'Between parallel sides: co-interior, 180°.', why: RS.coint + '.', resultText: 'add to 180°' }),
+          nStep({ key: 'x', prompt: `So x = 180 − ${A} = ?`, answer: x, traps: { [A]: 'They are not equal: they add up to 180°.', [B]: `The ${B}° is on the other slanted side.` }, hint: `180 − ${A} = ${x}.`, why: RS.coint + '.', resultText: `x = ${x}°`, expr: `180 − ${A}` }),
+          nStep({ key: 'y', prompt: `The same rule on the other slanted side: y = 180 − ${B} = ?`, answer: y, traps: { [B]: 'They add up to 180°.', [x]: 'x belongs to the other side. y pairs with the ' + B + '°.' }, hint: `180 − ${B} = ${y}.`, why: RS.coint + '.', longWay: `x = 180 − ${A} = ${x}° (co-interior angles add up to 180°)\ny = 180 − ${B} = ${y}° (co-interior angles add up to 180°)`, resultText: `y = ${y}°`, expr: `180 − ${B}`, isAnswer: true }),
+        ] };
+    }
     if (kind === 'rhombus') {
       const a = rand(52, 78), b = 180 - a;
       const s4 = 4, P = toScreen([[0, 0], [s4, 0], [s4 + s4 * Math.cos(a * DEG), s4 * Math.sin(a * DEG)], [s4 * Math.cos(a * DEG), s4 * Math.sin(a * DEG)]], 320, 210);
@@ -1507,6 +1549,7 @@
 
   const api = {
     angNotation, angFacts, angAlgebra, angTriangle, lessonNotation, lessonQuad, parLetters, shapeTF, sheetB1, sheetB2gen, sheetA1, sheetA2, sheetA, sheetB, parSpot, parOne, parChain, parTriangle, parConverse, parAlgebra, angSolo,
+    parReflex,
     shapeTree, triTypes, shapeHave, shapeDiag, shapeSym, polySym, shapeClues, shapeASN, quadAngles, quadSpecial, polySum, polyRegular, polyMissing, shapeSolo,
     _g7: { LESSON: G7.LESSON, relation, valueOf, isInside, measure, facts, classify, makeShape, onScreen, KEYS, DATA, CLUES, ASN, parallel },
   };

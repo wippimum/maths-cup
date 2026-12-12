@@ -106,7 +106,7 @@ ok(W._algProblems.length === 10, 'there should be ten guided problems');
 const subj = W.SUBJECTS.find((s) => s.id === 'y7alg');
 ok(!!subj && subj.year === 7, 'no Year 7 algebra tile');
 const LESSONS = { 'alg7-les1': [/What|How|Which/, /What|How|Which/, /^Simplify/, /^Simplify/, /^Simplify/, /more/, /fewer/, /box/, /^Simplify/, /^Simplify/],
-  'alg7-les2': Array(10).fill(/^Simplify/), 'alg7-les3': [/^y = /, /^y = /, /work out/, /work out/, /find the value/, /find the value/, /./, /work out/, /v = u \+ at/, /formula/] };
+  'alg7-les2': Array(10).fill(/^Simplify/), 'alg7-les3': [/^y = /, /^y = /, /work out/, /find the value/, /./, /work out/, /= −\d+, find the value of  [a-z]² [+−]/, /= −\d+, find the value of  \d/, /c = −\d, find the value of  \dabc/, /formula/] };
 for (const [id, kinds] of Object.entries(LESSONS)) for (let r = 0; r < 20; r++) {
   const m = W.buildMatchFor('y7alg', id, 10);
   ok(m.length === 10 && new Set(m.map((p) => p.sig)).size === 10, `${id}: not ten different questions`);
@@ -161,7 +161,7 @@ for (let r = 0; r < REPS * 3; r++) {
 const exams = subj.levels.filter((l) => l.exam);
 ok(exams.length === 6, `${exams.length} exams: there should be six`);
 const KIND = [/What|How|Which/, /What|How|Which/, /^Simplify/, /^Simplify/, /Write an expression/, /^Simplify/, /^Simplify/, /^Simplify/, /^Simplify/, /^Expand  /, /^Simplify/, /^Simplify/,
-  /^Expand  /, /work out/, /find the value/, /./, /work out/, /formula/, /formula/, /^Expand and simplify/];
+  /^Expand  /, /work out/, /find the value/, /./, /work out|= −\d+, find the value/, /formula/, /formula/, /^Expand and simplify/];
 for (const l of exams) for (let r = 0; r < Math.max(5, REPS / 20); r++) {
   const paper = W.buildMatchFor('y7alg', l.id);
   ok(paper.length === 22 && l.len === 22 && paper.slice(20).every((p) => p.bonus) && paper.slice(0, 20).every((p) => !p.bonus), `${l.name}: not 20 + 2`);
