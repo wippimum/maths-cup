@@ -148,6 +148,8 @@ from cards with both signs on the table, or typed, and `1 + 5n` and `13 − 3n` 
 Five lessons, ten guided problems, six exams, a drill drawer. `test/test-sequences7.js`
 works every answer out a second way, and counts the sticks the drawing code draws.
 
+**Year 7 linear equations (build 62).** Topic 7 as its own tile (`src/equations7.js`): five lessons (one step, two steps, brackets and checking, unknowns on both sides, forming equations), ten guided problems, six exams of 20 + 2, and sixteen drills. Solving follows the balance method: every step names the move made to both sides and asks what the number side becomes. Forming equations starts from two angles on parallel lines (the drawings come from `geometry7.js`), then perimeters, equal sides and word problems. `test/test-equations7.js` puts every answer back into the printed equation.
+
 Fractions gained the last two things on the school's list in the same build: reciprocals
 (of a fraction, a whole number, a mixed number) and division where one side is a whole number.
 
