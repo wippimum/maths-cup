@@ -154,6 +154,8 @@ works every answer out a second way, and counts the sticks the drawing code draw
 
 **Year 7 number (build 64).** Topic 6 as its own tile (`src/number7.js`): five lessons (factors, multiples and primes; divisibility rules; prime factor trees; HCF and LCM by lists and by Venn diagram; real-world problems), ten guided problems, six exams of 20 + 2 with typed answers, and sixteen drills. Factor trees and Venn diagrams are drawn in SVG. Every word problem starts by asking which of HCF and LCM the story needs. `test/test-number7.js` works every answer out again by trial division and counting up, and reads the drawings back to check that they fit the numbers.
 
+**Year 7 estimation (build 65).** Topic 3 as its own tile (`src/estimation7.js`): five lessons (significant figures in whole numbers, then in decimals; estimating a calculation; checking with an estimate; worded problems), ten guided problems, six exams of 20 + 2 with typed answers, and sixteen drills. Rounding follows the class method in four moves: where the figures start, where the line goes, what the next digit does, how the answer is written. Numbers are rounded as strings of digits, so 2.675 to 3 s.f. is 2.68 and 4.96 to 2 s.f. is 5.0. `test/test-estimation7.js` redoes every rounding with whole-number arithmetic and checks each verdict against the exact value.
+
 Fractions gained the last two things on the school's list in the same build: reciprocals
 (of a fraction, a whole number, a mixed number) and division where one side is a whole number.
 

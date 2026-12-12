@@ -986,6 +986,38 @@
       { id: 'seq7-isin', group: 'Drill · is it in the sequence?', drill: true, name: 'Is 97 a term?', badge: '❓', generate: () => T.seqIsIn() },
       { id: 'seq7-pic', group: 'Drill · is it in the sequence?', drill: true, name: 'Stick patterns', badge: '🧱', generate: () => T.seqPicture() },
     ] },
+    // Year 7 Topic 3: Estimation. Significant figures by the class method (find the first
+    // one, draw the line, look at the next digit), then estimating. See estimation7.js.
+    { id: 'y7est', year: 7, name: 'Estimation: significant figures, estimating', icon: '🎯', blurb: 'Topic 3. Five lessons, ten guided problems, then six exams of 20 questions + 2 bonus. Single skills are in the drill drawer.', levels: [
+      LESSON('est7-les1', 'Lessons · ten questions, easy to hard', 'Lesson 1: significant figures in whole numbers', '1️⃣',
+        [() => T.estSigDigit('whole'), () => T.estRound('whole1'), () => T.estRound('whole1'), () => T.estRound('whole'), () => T.estRound('whole'), () => T.estRound('whole'), () => T.estRound('zerow'), () => T.estRound('zerow'), () => T.estRound('nine'), () => T.estContext('big')]),
+      LESSON('est7-les2', 'Lessons · ten questions, easy to hard', 'Lesson 2: significant figures in decimals', '2️⃣',
+        [() => T.estSigDigit('small'), () => T.estRound('dec'), () => T.estRound('dec'), () => T.estRound('dec'), () => T.estRound('small'), () => T.estRound('small'), () => T.estRound('small'), () => T.estRound('zerod'), () => T.estRound('zerod'), () => T.estContext('small')]),
+      LESSON('est7-les3', 'Lessons · ten questions, easy to hard', 'Lesson 3: estimate a calculation', '≈',
+        [() => T.estCalc('add'), () => T.estCalc('sub'), () => T.estCalc('mul'), () => T.estCalc('mul'), () => T.estCalc('muldec'), () => T.estCalc('muldec'), () => T.estCalc('div'), () => T.estCalc('div'), () => T.estCalc('frac'), () => T.estCalc('frac2')]),
+      LESSON('est7-les4', 'Lessons · ten questions, easy to hard', 'Lesson 4: use an estimate to check', '✅',
+        [() => T.estOver('add'), () => T.estOver('mul'), () => T.estOver('div'), () => T.estCheck('tf'), () => T.estCheck('tf'), () => T.estCheck('tf'), () => T.estCheck('abc'), () => T.estCheck('abc'), () => T.estCheck('wrong'), () => T.estCheck('wrong')]),
+      LESSON('est7-les5', 'Lessons · ten questions, easy to hard', 'Lesson 5: worded problems', '🗣️',
+        [() => T.estWord('bags'), () => T.estWord('wage'), () => T.estWord('pens'), () => T.estWord('share'), () => T.estWord('runners'), () => T.estWord('three'), () => T.estWord('pens'), () => T.estWord('wage'), () => T.estWord('share'), () => T.estWord('three')]),
+      { id: 'est7-ps', group: 'Problem solving · step by step', name: 'Problems 1–10: measurements, fractions, checks, costs', badge: '🧩', generate: () => T.estProblems() },
+      ...[1, 2, 3, 4, 5, 6].map((k) => EXAM('est7', k, (n) => T.estExamPaper(n), 'Exams · no steps, just the answer')),
+      { id: 'est7-sd', group: 'Drill · significant figures', drill: true, name: 'Which digit is the 2nd significant figure?', badge: '🔎', generate: () => T.estSigDigit() },
+      { id: 'est7-w1', group: 'Drill · significant figures', drill: true, name: 'Whole numbers to 1 s.f.: 476 → 500', badge: '1️⃣', generate: () => T.estRound('whole1') },
+      { id: 'est7-w2', group: 'Drill · significant figures', drill: true, name: 'Whole numbers to 2 or 3 s.f.', badge: '2️⃣', generate: () => T.estRound('whole') },
+      { id: 'est7-dec', group: 'Drill · significant figures', drill: true, name: 'Decimals: 11.806, 674.81', badge: '🔟', generate: () => T.estRound('dec') },
+      { id: 'est7-small', group: 'Drill · significant figures', drill: true, name: 'Small numbers: 0.0672, 0.000555', badge: '🐜', generate: () => T.estRound('small') },
+      { id: 'est7-zero', group: 'Drill · significant figures', drill: true, name: 'A zero inside: 7036, 3.068, 2.06', badge: '0️⃣', generate: () => T.estRound(pick(['zerow', 'zerod'])) },
+      { id: 'est7-nine', group: 'Drill · significant figures', drill: true, name: 'When a 9 rounds up: 993, 4.96', badge: '9️⃣', generate: () => T.estRound('nine') },
+      { id: 'est7-ctx', group: 'Drill · significant figures', drill: true, name: 'Measurements in context', badge: '📏', generate: () => T.estContext() },
+      { id: 'est7-add', group: 'Drill · estimating', drill: true, name: 'Estimate: 437 + 175, 784 − 279', badge: '➕', generate: () => T.estCalc(pick(['add', 'sub'])) },
+      { id: 'est7-mul', group: 'Drill · estimating', drill: true, name: 'Estimate: 23 × 43, 59 × 5.7', badge: '✖️', generate: () => T.estCalc(pick(['mul', 'muldec'])) },
+      { id: 'est7-div', group: 'Drill · estimating', drill: true, name: 'Estimate: 784 ÷ 19.6', badge: '➗', generate: () => T.estCalc('div') },
+      { id: 'est7-frac', group: 'Drill · estimating', drill: true, name: 'Estimate: (78.43 × 6.24) ÷ 19.76', badge: '🧮', generate: () => T.estCalc(pick(['frac', 'frac2'])) },
+      { id: 'est7-over', group: 'Drill · checking', drill: true, name: 'Overestimate or underestimate?', badge: '↕️', generate: () => T.estOver() },
+      { id: 'est7-tf', group: 'Drill · checking', drill: true, name: 'True or false?', badge: '❓', generate: () => T.estCheck('tf') },
+      { id: 'est7-abc', group: 'Drill · checking', drill: true, name: 'Pick the right answer, spot the wrong one', badge: '🕵️', generate: () => T.estCheck(pick(['abc', 'wrong'])) },
+      { id: 'est7-word', group: 'Drill · worded problems', drill: true, name: 'Costs, wages and shares', badge: '🗣️', generate: () => T.estWord() },
+    ] },
     // Year 7 Topic 7: Linear equations. The balance method from the class book, then forming
     // equations from angles on parallel lines, shapes and words. See equations7.js.
     { id: 'y7eq', year: 7, name: 'Linear equations: solve, both sides, form', icon: '⚖️', blurb: 'Topic 7. Five lessons, ten guided problems, then six exams of 20 questions + 2 bonus. Single skills are in the drill drawer.', levels: [
