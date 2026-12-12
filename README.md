@@ -152,6 +152,8 @@ works every answer out a second way, and counts the sticks the drawing code draw
 
 **Typed answers and the textbook audit (build 63).** In the equations and sequences exams a question whose answer is a number is now typed on a number pad instead of picked from four options (`typedFrom` in `src/unaided.js`, switched on with `typed: true` in `examPaper`). A wrong entry is refused without showing the answer. The equations tile gained the textbook kinds it lacked: `15 − x = 7`, negative coefficients, decimal answers, `3x/4 = 6`, `x/3 = 7 − 2x`, a rectangle with both sides as expressions, regular polygons, and "three times as many" word problems.
 
+**Year 7 number (build 64).** Topic 6 as its own tile (`src/number7.js`): five lessons (factors, multiples and primes; divisibility rules; prime factor trees; HCF and LCM by lists and by Venn diagram; real-world problems), ten guided problems, six exams of 20 + 2 with typed answers, and sixteen drills. Factor trees and Venn diagrams are drawn in SVG. Every word problem starts by asking which of HCF and LCM the story needs. `test/test-number7.js` works every answer out again by trial division and counting up, and reads the drawings back to check that they fit the numbers.
+
 Fractions gained the last two things on the school's list in the same build: reciprocals
 (of a fraction, a whole number, a mixed number) and division where one side is a whole number.
 
