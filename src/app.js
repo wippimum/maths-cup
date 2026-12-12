@@ -3,7 +3,8 @@
   const WAC = window.WAC;
   const { SUBJECTS, subjectById, levelOf, buildMatchFor, explain, mathHTML } = WAC;
   const $ = (id) => document.getElementById(id);
-  const MATCH_LEN = 10;
+  const MATCH_LEN = 10;                          // an ordinary match; an exam says its own length
+  const matchLen = () => (game && game.match ? game.match.length : MATCH_LEN);
 
   const SUBJ_SHORT = { numeracy: 'Numeracy', integers: 'Integers', bidmas: 'Order of operations', hcf: 'HCF', lcm: 'LCM', primes: 'Primes', fractions: 'Fractions', algebra1: 'Intro to algebra', coords: 'Symmetry & co-ordinates', rounding: 'Degrees of accuracy', decimals: 'Decimals', algebra: 'Linear equations', angles: 'Angles', fdp: 'Fractions, decimals & %', area: 'Mensuration 2D', measures: 'Units & measures', stats: 'Statistical measures', graphs: 'Graphs & data', percent: 'Percentages', geometry: 'Geometric properties', volume: '3D shape & volume', ratio: 'Ratio (extra)', solve: 'Problem solving', y7frac: 'Fractions & mixed numbers', y7comp: 'Computing · Test 1', y7ang: 'Angles & parallel lines', y7shape: 'Quadrilaterals' };
   // School (Toddle) topic numbers, straight from the unit-plan folder names. A few topics
@@ -136,7 +137,7 @@
     if (inMatch) {
       const solved = game.matchStats.solved;
       const msg = solved
-        ? `Leave this match and go back to the menu?\nYou have solved ${solved} of ${MATCH_LEN} — that is kept in your history.`
+        ? `Leave this match and go back to the menu?\nYou have solved ${solved} of ${matchLen()} — that is kept in your history.`
         : 'Leave this match and go back to the menu?';
       if (!confirm(msg)) return;
       endMatch();
@@ -246,7 +247,9 @@
     prog().levelId = save.level;
     persist(); applyTeam(); refreshHeader();
 
-    game = { subject: save.subject, level: save.level, match: buildMatchFor(save.subject, save.level, MATCH_LEN),
+    const lvlNow = levelOf(save.subject, save.level);
+    game = { subject: save.subject, level: save.level, match: buildMatchFor(save.subject, save.level, lvlNow.len || MATCH_LEN),
+      exam: lvlNow.exam || null, results: [],
       matchIndex: 0, matchStats: { firstTry: 0, solved: 0, mistakes: {}, totalMistakes: 0 }, earnedPromotion: false,
       timeMs: 0, tick: Date.now(), logged: false };
     $('startScreen').classList.add('hidden');
@@ -256,10 +259,11 @@
 
   function renderDots() {
     const wrap = $('matchDots'); wrap.innerHTML = '';
-    for (let i = 0; i < MATCH_LEN; i++) {
+    for (let i = 0; i < matchLen(); i++) {
       const d = document.createElement('div');
-      d.className = 'dot' + (i < game.matchIndex ? ' done' : i === game.matchIndex ? ' current' : '');
-      d.textContent = i < game.matchIndex ? '⚽' : (i + 1);
+      const bonus = !!(game.match[i] && game.match[i].bonus);
+      d.className = 'dot' + (bonus ? ' bonus' : '') + (i < game.matchIndex ? ' done' : i === game.matchIndex ? ' current' : '');
+      d.textContent = i < game.matchIndex ? '⚽' : (bonus ? '★' : (i + 1));
       wrap.appendChild(d);
     }
   }
@@ -312,7 +316,12 @@
     if (id) return `${base}<span class="gl gl-i" data-gl="${id}" role="button" tabindex="0" aria-label="What does this mean?">ⓘ</span>`;
     return WAC.glossify(base);
   }
-  function markHelped() { if (game && !$('gameScreen').classList.contains('hidden')) game.stepHelped = true; }
+  function markHelped() {
+    if (!game || $('gameScreen').classList.contains('hidden')) return;
+    game.stepHelped = true;
+    if (game.exam) game.firstTry = false;          // help is allowed in an exam, but the mark is not
+  }
+  const examHelp = (body) => (game && game.exam ? `<p class="exam-help">Help is open, so this question will not count towards your exam mark. Finish it anyway: that is how it sticks.</p>${body}` : body);
   function glossSetup() {
     if (!WAC.GLOSS_BY_ID) return;
     const pop = document.createElement('div');
@@ -373,7 +382,7 @@
     const storyText = prob.story || (solveLike ? prob.given : '');
     if (storyText) { $('problemStory').innerHTML = G(mathHTML(storyText), gon); $('problemStory').classList.remove('hidden'); }
     else $('problemStory').classList.add('hidden');
-    const headline = prob.story ? prob.given : (solveLike ? (prob.subject === 'y7comp' ? 'Think it through, step by step 💻' : 'Work it out step by step 🧩') : prob.given);
+    const headline = prob.story ? prob.given : (solveLike ? (prob.subject === 'y7comp' ? 'Think it through, step by step 💻' : (prob.steps.length === 1 ? 'Work it out on paper ✏️' : 'Work it out step by step 🧩')) : prob.given);
     $('problemGiven').innerHTML = G(mathHTML(headline), gon);
     // A wording note ("give your answer in its simplest form") belongs UNDER the
     // calculation, not inside it — kept in `given` it made the string long enough to be
@@ -383,7 +392,7 @@
     else { note.innerHTML = ''; note.classList.add('hidden'); }
     const dia = $('problemDiagram');
     if (prob.diagram) { dia.innerHTML = prob.diagram; dia.classList.remove('hidden'); } else { dia.innerHTML = ''; dia.classList.add('hidden'); }
-    const lab = document.querySelector('.solve-label'); if (lab) lab.textContent = TASK_WORD[prob.subject] || 'SOLVE';
+    const lab = document.querySelector('.solve-label'); if (lab) lab.textContent = game && game.exam ? (prob.bonus ? `★ BONUS ${prob.examNo - game.exam.main} OF ${game.exam.bonus} · PROBLEM SOLVING` : `EXAM · QUESTION ${prob.examNo} OF ${game.exam.main}`) : (TASK_WORD[prob.subject] || 'SOLVE');
   }
 
   // ---------------- vertical steps timeline ----------------
@@ -555,19 +564,20 @@
     save.goalsScored++;
     const p = prog();
     game.matchStats.solved++;
+    game.results[game.matchIndex] = !!game.firstTry;
     if (game.firstTry) { game.matchStats.firstTry++; p.consec = (p.consec || 0) + 1; } else { p.consec = 0; }
     const levels = subjectById(save.subject).levels;
     const idx = levels.findIndex((l) => l.id === save.level);
-    const newlyEarned = p.consec >= 3 && idx < levels.length - 1 && !game.earnedPromotion;
+    const newlyEarned = p.consec >= 3 && idx < levels.length - 1 && !game.earnedPromotion && !game.exam;
     if (newlyEarned) game.earnedPromotion = true;
     persist(); refreshHeader(); renderSteps(); confetti(); sfx.goal();
     mascot(newlyEarned ? '🏅' : '🥳', newlyEarned ? 'Promotion secured!' : 'GOAAAL!', true);
     if (stepMode(game.problem.steps[game.problem.steps.length - 1]) === 'build') $('lineInput').disabled = true;
     const btn = $('nextBtn');
-    btn.textContent = game.matchIndex >= MATCH_LEN - 1 ? 'Full-time whistle 🏁' : 'Next problem ▶';
+    btn.textContent = game.matchIndex >= matchLen() - 1 ? 'Full-time whistle 🏁' : 'Next problem ▶';
     btn.classList.remove('hidden');
   }
-  function nextProblem() { if (game.matchIndex >= MATCH_LEN - 1) { fullTime(); return; } game.matchIndex++; loadProblem(); }
+  function nextProblem() { if (game.matchIndex >= matchLen() - 1) { fullTime(); return; } game.matchIndex++; loadProblem(); }
 
   // ---------------- computing: mastery + spaced replay ----------------
   function recordConcept(step, firstTry) {
@@ -585,7 +595,7 @@
     if (!WAC.csReview || game.subject !== 'y7comp') return;
     game.reviewed = game.reviewed || {};
     if (game.reviewed[concept]) return;
-    for (let at = game.matchIndex + 2; at < MATCH_LEN; at++) {
+    for (let at = game.matchIndex + 2; at < matchLen(); at++) {
       if (game.match[at] && game.match[at].review) continue;
       const r = WAC.csReview(concept);
       if (!r) return;
@@ -658,6 +668,17 @@
     persist(); refreshHeader();
   }
 
+  // An exam is marked like an exam: a question counts only if it was right first time
+  // and without opening Hint, Why or the long way. The two bonus problems are counted
+  // on their own line, so the mark out of 20 means the same on every paper.
+  function examMarks() {
+    if (!game || !game.exam) return null;
+    const r = game.results, n = game.exam.main, missed = [];
+    let main = 0, bonus = 0;
+    for (let i = 0; i < matchLen(); i++) { if (r[i]) { if (i < n) main++; else bonus++; } else missed.push(i + 1); }
+    return { main, bonus, missed };
+  }
+
   function fullTime() {
     const today = todayStr();
     if (game) game.logged = true;
@@ -670,7 +691,7 @@
     const secs = Math.round(game.timeMs / 1000);
     save.history = WAC.addMatch(save.history, {
       d: today, t: Date.now(), s: save.subject, l: save.level,
-      p: Math.round((stats.firstTry / MATCH_LEN) * 100),
+      p: examMarks() ? Math.round((examMarks().main / game.exam.main) * 100) : Math.round((stats.firstTry / matchLen()) * 100),
       m: stats.totalMistakes, c: stats.totalMistakes === 0 ? 1 : 0, sec: secs,
     });
 
@@ -682,20 +703,25 @@
     persist(); refreshHeader(); sfx.fulltime(); confetti(); confetti();
 
     const st = game.matchStats;
-    const scorePct = Math.round((st.firstTry / MATCH_LEN) * 100);
+    const scorePct = Math.round((st.firstTry / matchLen()) * 100);
+    const em = examMarks();
     let topId = null, topN = 0;
     for (const k in st.mistakes) if (st.mistakes[k] > topN) { topN = st.mistakes[k]; topId = k; }
     const subjName = SUBJ_SHORT[save.subject];
 
-    let html = `<div class="score-big">${scorePct}%</div><p class="score-sub">${st.firstTry} of ${MATCH_LEN} solved first try in <strong>${subjName}</strong>.</p>`;
+    let html = em
+      ? `<div class="score-big">${em.main} / ${game.exam.main}</div><p class="score-sub"><strong>${levelOf(game.subject, game.level).name}</strong> in ${subjName}: ${em.main} of ${game.exam.main} right first time, with no hint.</p>`
+        + `<p class="score-bonus">★ Bonus problems: <strong>${em.bonus} / ${game.exam.bonus}</strong></p>`
+        + (em.missed.length ? `<p class="score-missed">Go back over: ${em.missed.map((n) => (n > game.exam.main ? `Bonus ${n - game.exam.main}` : `Q${n}`)).join(', ')}.</p>` : '<p class="score-missed">Nothing to go back over. Full marks.</p>')
+      : `<div class="score-big">${scorePct}%</div><p class="score-sub">${st.firstTry} of ${matchLen()} solved first try in <strong>${subjName}</strong>.</p>`;
     html += `<ul class="stat-list">`;
-    html += `<li>⚽ Goals this match: <strong>${MATCH_LEN}</strong> &nbsp;·&nbsp; career total ${save.goalsScored}</li>`;
+    html += `<li>⚽ Goals this match: <strong>${matchLen()}</strong> &nbsp;·&nbsp; career total ${save.goalsScored}</li>`;
     html += `<li>🟡 Mistakes fixed before scoring: <strong>${st.totalMistakes}</strong></li>`;
     html += `<li>⏱️ Time on the pitch: <strong>${WAC.fmtDur(secs)}</strong></li>`;
     html += `<li>🏆 Unbeaten run: <strong>${save.streak} day${save.streak === 1 ? '' : 's'}</strong></li>`;
     html += `</ul>`;
     if (promoted) html += `<div class="promo">🎉 PROMOTED! You're through to <strong>${promoted.name}</strong> ${promoted.badge}</div>`;
-    else { const levels = subjectById(save.subject).levels, idx = levels.findIndex((l) => l.id === save.level); if (idx < levels.length - 1) html += `<p>Clean wins toward the next level: <strong>${prog().consec}/3</strong>.</p>`; }
+    else if (!em) { const levels = subjectById(save.subject).levels, idx = levels.findIndex((l) => l.id === save.level); if (idx < levels.length - 1) html += `<p>Clean wins toward the next level: <strong>${prog().consec}/3</strong>.</p>`; }
     if (topId) {
       html += `<p>The trickiest thing today was <strong>${LABELS[topId] || 'one of the steps'}</strong>.</p>`;
       if (TIPS[topId]) html += `<p>💡 Tip: ${TIPS[topId]}</p>`;
@@ -912,9 +938,9 @@
       const step = curStep();
       if (step && stepMode(step) !== 'build') checkStep();
     });
-    $('btnHint').onclick = () => { const step = curStep(); if (step) markHelped(); if (step) showFeedback('info', 'Hint 💡', helpG(mathHTML(step.hint))); };
-    $('btnWhy').onclick = () => { const step = curStep(); if (!step) return; markHelped(); let body = mathHTML(step.why); if (save.longWay && step.longWay) body += `<pre>${mathHTML(step.longWay)}</pre>`; showFeedback('info', 'Why does this work? 🤔', helpG(body)); };
-    $('btnLong').onclick = () => { const step = curStep(); if (!step) return; markHelped(); save.longWay = true; persist(); showFeedback('info', 'The long way 🧮', helpG(`<pre>${mathHTML(step.longWay || step.hint)}</pre>`)); };
+    $('btnHint').onclick = () => { const step = curStep(); if (step) markHelped(); if (step) showFeedback('info', 'Hint 💡', examHelp(helpG(mathHTML(step.hint)))); };
+    $('btnWhy').onclick = () => { const step = curStep(); if (!step) return; markHelped(); let body = mathHTML(step.why); if (save.longWay && step.longWay) body += `<pre>${mathHTML(step.longWay)}</pre>`; showFeedback('info', 'Why does this work? 🤔', examHelp(helpG(body))); };
+    $('btnLong').onclick = () => { const step = curStep(); if (!step) return; markHelped(); save.longWay = true; persist(); showFeedback('info', 'The long way 🧮', examHelp(helpG(`<pre>${mathHTML(step.longWay || step.hint)}</pre>`))); };
     $('nextBtn').onclick = nextProblem;
     $('quitBtn').onclick = endMatch;
     $('playAgainBtn').onclick = playAgain;

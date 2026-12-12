@@ -18,7 +18,7 @@
 const path = '../src/';
 const W = {};
 for (const f of ['numbers', 'format', 'fraction', 'mathfmt', 'unaided', 'parser', 'explanations', 'figures', 'steps', 'topics',
-  'topics2', 'topics3', 'topics4', 'topics5', 'primes', 'coords', 'numeracy1', 'algebra1', 'curriculum1', 'curriculum2', 'year7', 'computing7', 'geometry7',
+  'topics2', 'topics3', 'topics4', 'topics5', 'primes', 'coords', 'numeracy1', 'algebra1', 'curriculum1', 'curriculum2', 'year7', 'fracexam7', 'computing7', 'geometry7',
   'harder', 'harder2', 'bidmas', 'solving', 'problems']) {
   Object.assign(W, require(path + f + '.js'));
 }
@@ -30,10 +30,9 @@ const ok = () => { checks++; };
 const solo = [];
 for (const s of W.SUBJECTS) {
   const ls = s.levels.filter((l) => /-solo$/.test(l.id));
-  // One per topic, except Year 7 fractions, whose Exam Practice is four papers.
-  const want = s.id === 'y7frac' ? 4 : 1;
+  // One per topic. (The 22-question exams are separate levels: see test-exam.js.)
+  const want = 1;
   if (ls.length > want) bad(`${s.id} has ${ls.length} no-steps levels — there should be ${want}`);
-  if (s.id === 'y7frac' && ls.length !== 4) bad(`y7frac has ${ls.length} Exam Practice papers — there should be four`);
   for (const l of ls) if (!/Exam Practice|Paper \d/.test(`${l.group || ''} ${l.name}`)) bad(`${l.id} is not labelled Exam Practice`);
   for (const l of ls) solo.push({ subject: s.id, level: l.id, year: s.year || 6 });
 }

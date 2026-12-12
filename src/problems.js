@@ -657,6 +657,13 @@
   const Y7X_ADDSUB = [() => T.sameDenTopHeavy(), () => T.sameDenMixed(), () => T.carryMixed(), () => T.borrowFromWhole(),
     () => T.borrowMixedPair(Math.random() < 0.5), () => T.borrowOrNot(), () => T.mixedPlusFraction(), () => T.restFraction()];
   const Y7X_MULDIV = [() => T.timesFraction(), () => T.multMixed(), () => T.divideFractions(), () => T.fracDecimal()];
+  const Y7X_SHEET = [() => T.mixedPM(), () => T.advMulDiv(), () => T.fracProblems1(), () => T.fracProblems2()];
+  const Y7X_ALL = [...Y7X_BASICS, ...Y7X_ADDSUB, ...Y7X_MULDIV, ...Y7X_SHEET];
+  // One exam paper as a level. len tells the app the match is 22 long; build(n) hands
+  // back the paper (or its first n questions, which is what the test suites ask for).
+  const EXAM = (key, k, paper, group) => ({ id: `${key}-exam${k}`, group, name: `Exam ${k}`, badge: '🎓', len: 22, exam: { main: 20, bonus: 2 },
+    build: (n) => { const all = paper(k); return n ? all.slice(0, n) : all; },
+    generate: () => { const all = paper(k); return all[Math.floor(Math.random() * all.length)]; } });
   function examPaper(sources) {
     return function paper() {
       for (let i = 0; i < 40; i++) {
@@ -857,7 +864,7 @@
     // inside the conversion level rather than taking a row of its own, and multiply and
     // divide share one. Borrowing keeps all three of its rows — it is the lesson he is
     // actually on, and the whole-take-a-fraction case is two of the six worked examples.
-    { id: 'y7frac', year: 7, name: 'Fractions & Mixed Numbers', icon: '½', blurb: 'KS3 (CGP Section 5): equivalent fractions, ordering, mixed numbers, carrying and borrowing, multiplying and dividing, fractions and decimals.', levels: [
+    { id: 'y7frac', year: 7, name: 'Fractions & Mixed Numbers', icon: '½', blurb: 'KS3: equivalent fractions, mixed numbers, adding and subtracting, multiplying and dividing, problem solving. Then six exams of 20 questions + 2 bonus.', levels: [
       { id: 'y7-equiv', group: '1 · Fraction basics', name: 'Equivalent fractions', badge: '🟰', generate: () => T.equivMissing() },
       { id: 'y7-cancel', group: '1 · Fraction basics', name: 'Lowest terms, step by step', badge: '✂️', generate: () => T.cancelDown() },
       { id: 'y7-order', group: '1 · Fraction basics', name: 'Ordering fractions', badge: '📶', generate: () => T.y7OrderFractions() },
@@ -869,17 +876,20 @@
       { id: 'y7-borrow', group: '3 · Adding & subtracting', name: 'Subtracting with borrowing', badge: '🔻', generate: () => T.borrowMixedPair(Math.random() < 0.5) },
       { id: 'bor-decide', group: '3 · Adding & subtracting', name: 'Borrow or not? You decide', badge: '🤔', generate: () => T.borrowOrNot() },
       { id: 'y7-diffden', group: '3 · Adding & subtracting', name: 'Different denominators', badge: '🏆', generate: () => T.mixedPlusFraction() },
+      { id: 'y7-mixpm', group: '3 · Adding & subtracting', name: 'Mixed ± mixed, different denominators', badge: '⚖️', generate: () => T.mixedPM() },
       { id: 'y7-rest', group: '3 · Adding & subtracting', name: 'What fraction is left?', badge: '🧁', generate: () => T.restFraction() },
       { id: 'y7-times', group: '4 · Multiply, divide & decimals', name: 'Multiplying fractions', badge: '✖️', generate: () => T.timesFraction() },
       { id: 'y7-muldiv', group: '4 · Multiply, divide & decimals', name: 'Mixed numbers: × and ÷, reciprocals', badge: '➗', generate: () => (Math.random() < 0.5 ? T.multMixed() : T.divideFractions()) },
+      { id: 'y7-adv-sheet', group: '4 · Multiply, divide & decimals', name: 'Advanced × and ÷: the worksheet, Q1–Q8 (+2)', badge: '📝', generate: () => T.advSheet() },
+      { id: 'y7-adv', group: '4 · Multiply, divide & decimals', name: 'Advanced × and ÷: new numbers', badge: '🚀', generate: () => T.advMulDiv() },
       { id: 'y7-dec', group: '4 · Multiply, divide & decimals', name: 'Fractions ↔ decimals', badge: '🔟', generate: () => T.fracDecimal() },
-      // EXAM PRACTICE: four papers, every question bare (see examFrom in year7.js). The
-      // first three follow the groups above, so a weak area can be drilled on its own;
-      // the fourth mixes all sixteen levels, which is what an exam does.
-      { id: 'y7x-basics-solo', group: 'Exam Practice · no steps, just the answer', name: 'Paper 1: equivalent, lowest terms, ordering, mixed ↔ improper', badge: '📝', generate: examPaper(Y7X_BASICS) },
-      { id: 'y7x-addsub-solo', group: 'Exam Practice · no steps, just the answer', name: 'Paper 2: adding & subtracting', badge: '📝', generate: examPaper(Y7X_ADDSUB) },
-      { id: 'y7x-muldiv-solo', group: 'Exam Practice · no steps, just the answer', name: 'Paper 3: multiply, divide & decimals', badge: '📝', generate: examPaper(Y7X_MULDIV) },
-      { id: 'y7-solo', group: 'Exam Practice · no steps, just the answer', name: 'Paper 4: mixed paper, everything', badge: '🔥', generate: examPaper([...Y7X_BASICS, ...Y7X_ADDSUB, ...Y7X_MULDIV]) },
+      // The worksheet's Level 5: twenty problems, every one walked through. A word problem
+      // is never met for the first time in an exam.
+      { id: 'y7-ps1', group: '5 · Problem solving, step by step', name: 'Problems 1–10: one calculation', badge: '🧩', generate: () => T.fracProblems1() },
+      { id: 'y7-ps2', group: '5 · Problem solving, step by step', name: 'Problems 11–20: two steps', badge: '🧠', generate: () => T.fracProblems2() },
+      { id: 'y7-solo', group: 'Exam Practice · no steps, just the answer', name: 'Quick paper: 10 mixed questions', badge: '🔥', generate: examPaper(Y7X_ALL) },
+      // THE EXAM: 20 questions easy to hard + 2 bonus problems (see examPaper in unaided.js).
+      ...[1, 2, 3, 4, 5, 6].map((k) => EXAM('y7', k, (n) => T.y7ExamPaper(n), 'Exams · 20 questions + 2 bonus problems')),
     ] },
     // Year 7 Topic 5 geometry (KS3), two tiles. Every question is cut into one-move steps:
     // which shape, which reason, equal or 180, then the number. See geometry7.js.
@@ -959,7 +969,8 @@
     // under an unguided name.
     if (subjectId === 'solve' && !/-solo$/.test(levelId)) return T.buildSolveLesson(levelId, n || 10);
     const lvl = levelOf(subjectId, levelId);
-    const out = [], seen = new Set(), count = n || 10;
+    if (lvl.build) return lvl.build(n);          // an exam: a fixed paper, in its own order
+    const out = [], seen = new Set(), count = n || lvl.len || 10;
     for (let i = 0; i < count; i++) {
       let p, tries = 0;
       do { p = lvl.generate(); tries++; } while (p && seen.has(p.sig || p.given) && tries < 60);

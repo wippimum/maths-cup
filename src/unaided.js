@@ -62,7 +62,45 @@
     return Object.assign({}, prob, { sig: `un:${prob.sig || prob.given}`, steps: [only] });
   }
 
-  const api = { unaidedFrom, unaidedIsSelfContained: isSelfContained };
+  // ============================================================================
+  // THE EXAM FORMAT, for any topic.
+  //
+  //   main   20 generators, in order of difficulty: question 1 is the gentlest
+  //   bonus  2 problem-solving generators, asked last and marked separately
+  //   seed   which paper this is. The same seed always gives the same paper, so
+  //          "Exam 3" can be sat, talked through and sat again a month later, while
+  //          the six papers of a topic differ from one another: sitting one does not
+  //          teach the answers to the next.
+  //   bare   how a guided question loses its steps (default: unaidedFrom). Return
+  //          null for a question that cannot stand alone and another is drawn.
+  //
+  // Every question is one step: the question whole, one answer. A topic adopts the
+  // format by supplying the two lists; nothing else in the app needs to know about it.
+  function seededRun(seed, fn) {
+    const orig = Math.random; let s = (seed >>> 0) || 1;
+    Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    try { return fn(); } finally { Math.random = orig; }
+  }
+  const EXAM_MAIN = 20, EXAM_BONUS = 2;
+  function examPaper(cfg) {
+    const bare = cfg.bare || ((q) => (q && isSelfContained(q.steps[q.steps.length - 1]) ? unaidedFrom(q) : null));
+    if (cfg.main.length !== EXAM_MAIN || cfg.bonus.length !== EXAM_BONUS) throw new Error(`an exam is ${EXAM_MAIN} questions + ${EXAM_BONUS} bonus`);
+    return seededRun(cfg.seed, () => {
+      const seen = new Set();
+      const one = (gen, i, bonus) => {
+        for (let t = 0; t < 120; t++) {
+          const q = bare(gen());
+          if (!q || seen.has(q.sig || q.given)) continue;
+          seen.add(q.sig || q.given);
+          return Object.assign({}, q, { examNo: i + 1, bonus });
+        }
+        throw new Error(`exam question ${i + 1} could not be built`);
+      };
+      return [...cfg.main.map((gn, i) => one(gn, i, false)), ...cfg.bonus.map((gn, i) => one(gn, EXAM_MAIN + i, true))];
+    });
+  }
+
+  const api = { unaidedFrom, unaidedIsSelfContained: isSelfContained, examPaper, seededRun, EXAM_MAIN, EXAM_BONUS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WAC = Object.assign(root.WAC || {}, api);
 })(typeof window !== 'undefined' ? window : globalThis);

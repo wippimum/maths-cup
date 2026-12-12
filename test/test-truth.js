@@ -6,7 +6,7 @@
 const path = '../src/';
 const W = {};
 for (const f of ['numbers', 'format', 'fraction', 'parser', 'explanations', 'figures', 'steps', 'topics',
-  'topics2', 'topics3', 'topics4', 'topics5', 'primes', 'coords', 'numeracy1', 'algebra1', 'curriculum1', 'curriculum2', 'year7', 'computing7', 'geometry7', 'unaided', 'harder', 'harder2',
+  'topics2', 'topics3', 'topics4', 'topics5', 'primes', 'coords', 'numeracy1', 'algebra1', 'curriculum1', 'curriculum2', 'year7', 'fracexam7', 'computing7', 'geometry7', 'unaided', 'harder', 'harder2',
   'bidmas', 'solving', 'problems']) {
   Object.assign(W, require(path + f + '.js'));
 }
@@ -237,8 +237,8 @@ const CASES = {
       if (m) return Number(m[1]) / Number(m[2]);
       return Number(t);
     };
-    // Exam Practice is four papers now; a different one is checked on each pass.
-    const PAPERS = ['y7x-basics-solo', 'y7x-addsub-solo', 'y7x-muldiv-solo', 'y7-solo'];
+    // The quick paper draws on every guided level of the tile. The 22-question exams have their own suite, test-exam.js.
+    const PAPERS = ['y7-solo'];
     const lvl = PAPERS[Math.floor(Math.random() * PAPERS.length)];
     const p = W.buildSolveLesson ? W.buildMatchFor('y7frac', lvl, 1)[0] : null;
     if (!p) { bad(`${lvl} did not build`); return; }
