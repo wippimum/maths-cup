@@ -481,7 +481,7 @@
       const inp = $('lineInput'); inp.value = ''; inp.disabled = false;
       inp.placeholder = typed ? 'type your answer…' : 'tap the cards above to build your line…';
       inp.setAttribute('inputmode', typed && (!step.typed || step.typed === 'num') ? 'decimal' : 'text');
-      inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocomplete', 'off'); inp.setAttribute('spellcheck', 'false');
+      inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocomplete', 'off'); inp.setAttribute('autocorrect', 'off'); inp.setAttribute('spellcheck', 'false');
     }
     if (mode !== 'type') tray.classList.remove('keypad', 'k4');
   }
@@ -699,7 +699,16 @@
     const r = game.results, n = game.exam.main, missed = [];
     let main = 0, bonus = 0;
     for (let i = 0; i < matchLen(); i++) { if (r[i]) { if (i < n) main++; else bonus++; } else missed.push(i + 1); }
-    return { main, bonus, missed };
+    // a mixed paper tags each question with its topic: the score per topic says which tile to revisit
+    const topics = {};
+    game.match.forEach((p, i) => { if (p && p.topic) { const t = topics[p.topic] || (topics[p.topic] = { right: 0, of: 0 }); t.of++; if (r[i]) t.right++; } });
+    return { main, bonus, missed, topics };
+  }
+  function topicLines(topics) {
+    const ids = Object.keys(topics); if (!ids.length) return '';
+    const weak = ids.filter((id) => topics[id].right < topics[id].of).sort((a, b) => topics[a].right / topics[a].of - topics[b].right / topics[b].of);
+    return `<p class="score-topics">${ids.map((id) => `<span class="${topics[id].right === topics[id].of ? 'ok' : 'miss'}">${SUBJ_SHORT[id] || id} ${topics[id].right}/${topics[id].of}</span>`).join(' ')}</p>`
+      + (weak.length ? `<p class="score-missed">Revise first: <strong>${weak.slice(0, 2).map((id) => SUBJ_SHORT[id] || id).join('</strong> and <strong>')}</strong>.</p>` : '');
   }
 
   function fullTime() {
@@ -736,6 +745,7 @@
       ? `<div class="score-big">${em.main} / ${game.exam.main}</div><p class="score-sub"><strong>${levelOf(game.subject, game.level).name}</strong> in ${subjName}: ${em.main} of ${game.exam.main} right first time, with no hint.</p>`
         + `<p class="score-bonus">★ Bonus problems: <strong>${em.bonus} / ${game.exam.bonus}</strong></p>`
         + (em.missed.length ? `<p class="score-missed">Go back over: ${em.missed.map((n) => (n > game.exam.main ? `Bonus ${n - game.exam.main}` : `Q${n}`)).join(', ')}.</p>` : '<p class="score-missed">Nothing to go back over. Full marks.</p>')
+        + topicLines(em.topics)
       : `<div class="score-big">${scorePct}%</div><p class="score-sub">${st.firstTry} of ${matchLen()} solved first try in <strong>${subjName}</strong>.</p>`;
     html += `<ul class="stat-list">`;
     html += `<li>⚽ Goals this match: <strong>${matchLen()}</strong> &nbsp;·&nbsp; career total ${save.goalsScored}</li>`;

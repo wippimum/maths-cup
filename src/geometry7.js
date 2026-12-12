@@ -58,8 +58,8 @@
     this.o.push(`<polygon points="${pts.map((p) => r1(p[0]) + ',' + r1(p[1])).join(' ')}" fill="${o.fill || FILL}" stroke="${o.col || INK}" stroke-width="${o.w || 2.6}" stroke-linejoin="round"/>`);
     return this;
   };
-  Kit.prototype.text = function (p, s, col, size) {
-    this.t.push(`<text x="${r1(p[0])}" y="${r1(p[1])}" font-size="${size || 15}" font-weight="700" fill="${col || PT}" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="4" paint-order="stroke">${String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`);
+  Kit.prototype.text = function (p, s, col, size, anchor) {
+    this.t.push(`<text x="${r1(p[0])}" y="${r1(p[1])}" font-size="${size || 15}" font-weight="700" fill="${col || PT}" text-anchor="${anchor || 'middle'}" dominant-baseline="central" stroke="#fff" stroke-width="4" paint-order="stroke">${String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`);
     return this;
   };
   Kit.prototype.arc = function (V, start, size, o) {
@@ -74,8 +74,18 @@
     const lab = o.label;
     if (lab != null && lab !== '') {
       const m = (start + size / 2) * DEG;
-      const d = r + 13 + (size < 38 ? 5 : 0) + (String(lab).length > 4 ? (String(lab).length - 4) * 3.4 : 0);
-      this.text([V[0] + d * Math.cos(m), V[1] - d * Math.sin(m)], lab, col);
+      const len = String(lab).length;
+      let d = r + 13 + (size < 38 ? 5 : 0) + (len > 4 ? (len - 4) * 3.4 : 0);
+      if (len > 5) {
+        // an expression such as (8x − 47)° is wide. Its near end sits just outside the arc and the
+        // text runs AWAY from the corner, so it cannot lie across the corner or be taken for the angle next door
+        const cs = Math.cos(m), sn = Math.sin(m), wd = len * 7.4, anchor = cs > 0.3 ? 'start' : cs < -0.3 ? 'end' : 'middle';
+        d = r + 8 + (anchor === 'middle' ? 9 : 0);
+        let x = V[0] + d * cs, y = V[1] - d * sn;
+        const lo = anchor === 'start' ? 4 : anchor === 'end' ? wd + 4 : wd / 2 + 4, hi = this.w - (anchor === 'start' ? wd + 4 : anchor === 'end' ? 4 : wd / 2 + 4);
+        x = Math.min(hi, Math.max(lo, x)); y = Math.min(this.h - 11, Math.max(11, y));
+        this.text([x, y], lab, col, null, anchor);
+      } else this.text([V[0] + d * Math.cos(m), V[1] - d * Math.sin(m)], lab, col);
     }
     this.geo.push({ V, start, size, label: lab });
     return this;
@@ -682,7 +692,7 @@
     while ((Math.abs(b) > 90 || Math.abs(dd) > 90 || b === 0 || dd === 0 || (!supp && dd - b <= 0)) && n < 500);
     if (n >= 500) return parAlgebra();
     const e1 = ex(a, b), e2 = ex(c, dd), rk = REL2[relation(g, x)];
-    const d = parallel({ phi, theta: th, labels: { [g]: `${e1}°`, [x]: `${e2}°` } });
+    const d = parallel({ phi, theta: th, labels: { [g]: `(${e1})°`, [x]: `(${e2})°` } });
     const linkOpts = ['They are equal (F, Z or X)', 'They add up to 180° (C or straight line)', 'They add up to 360°'];
     const eqs = [`${e1} = ${e2}`, `${e1} + ${e2} = 180`, `${e1} + ${e2} = 360`];
     const steps = [
