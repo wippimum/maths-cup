@@ -98,7 +98,7 @@
 
   // ============================================================ LI1: factors, multiples, primes
   const FACTOR_N = [12, 18, 20, 24, 28, 30, 32, 36, 40, 42, 45, 48, 50, 54, 56, 60, 64, 72, 80, 84, 90, 96, 100];
-  const FACTORS = ['is', 'list', 'pairs', 'common'];
+  const FACTORS = ['is', 'list', 'pairs', 'common', 'rows'];
   function numFactors(kind) {
     const kd = kind || pick(FACTORS), n = pick(FACTOR_N), F = factorsOf(n);
     const bad = [3, 4, 5, 6, 7, 8, 9].find((d) => n % d !== 0), pairs = F.filter((d) => d * d <= n).map((d) => `${d} × ${n / d}`), MEAN = 'It divides into the number exactly, with no remainder';
@@ -129,6 +129,15 @@
           hint: `Start at 1 and end at ${n}.`, why: `1 and the number itself are always factors. They are the pair most often left off.`, resultText: `Factors of ${n}: ${list(F)}` }),
       ], [list(pairs), `Factors of ${n}: ${list(F)}`], { anyOrder: true });
     }
+    if (kd === 'rows') {
+      const [thing, unit] = pick([['chairs', 'row'], ['plants', 'row'], ['tiles', 'row'], ['desks', 'row']]), mid = F[Math.floor(F.length / 2)], extra = [...Array(n).keys()].find((d) => d > 2 && n % d !== 0);
+      return finish(`fa:rows:${n}`, `${n} ${thing} are set out in equal rows, with none left over. Write down every possible number of ${thing} in a ${unit}.`, list(F), [
+        sStep({ key: 'which', prompt: `Equal rows, none left over. What must be true of the number in each ${unit}?`, answer: `It is a factor of ${n}`, wrongs: [`It is a multiple of ${n}`, `It is a prime number`, `It is an even number`], hint: `The rows share out ${n} exactly.`, why: `“Equal groups with none left over” always means factors. A row of 1 and a row of ${n} both count: the question says every possible number.`, resultText: `factors of ${n}` }),
+        pairStep,
+        sStep({ key: 'ans', prompt: `Write the numbers from those pairs in order. Which list gives every possible number of ${thing} in a ${unit}?`, answer: list(F), wrongs: [list(F.slice(1, -1)), list(F.filter((d) => d !== mid)), list([...F, extra].sort((a, b) => a - b))],
+          hint: `Start at 1 and end at ${n}.`, why: `One long row of ${n} and ${n} rows of 1 are both equal rows, so 1 and ${n} belong in the list.`, resultText: `${list(F)}` }),
+      ], [`Equal rows: the number in a ${unit} is a factor of ${n}`, list(pairs), `${list(F)}`], { anyOrder: true });
+    }
     // common factors of two numbers
     let a, b, g; do { g = pick([4, 6, 8, 9, 10, 12]); const [m, k] = pick([[2, 3], [3, 4], [2, 5], [3, 5], [1, 2], [1, 3]]); a = g * m; b = g * k; } while (b > 60);
     const Fa = factorsOf(a), Fb = factorsOf(b), C = factorsOf(g);
@@ -139,7 +148,7 @@
     ], [`${a}: ${list(Fa)}`, `${b}: ${list(Fb)}`, `Common factors: ${list(C)}`], { anyOrder: true });
   }
 
-  const MULTIPLES = ['list', 'nth', 'range', 'common'];
+  const MULTIPLES = ['list', 'nth', 'range', 'common', 'between', 'shared'];
   const ORD = (k) => `${k}th`;
   function numMultiples(kind) {
     const kd = kind || pick(MULTIPLES), n = rand(6, 14);
@@ -163,6 +172,21 @@
         nStep({ key: 'below', prompt: `Count up in ${n}s. What is the last multiple of ${n} BEFORE ${lo}?`, answer: m - n, wrongs: [m, lo - n, m - 2 * n], hint: `${n} × ${m / n - 1} = ${m - n}.`, why: `${m - n} is too small to be the answer, but it shows where the times table has got to.`, resultText: `${n} × ${m / n - 1} = ${m - n}` }),
         nStep({ key: 'ans', prompt: `Add ${n} once more:   ${m - n} + ${n} = ?`, answer: m, wrongs: [m + n, lo + n, hi - n], expr: `${m - n} + ${n}`, why: `${m} = ${n} × ${m / n}, and it sits between ${lo} and ${hi}. The next one, ${m + n}, is too big.`, resultText: `${m}` }),
       ], [`${n} × ${m / n - 1} = ${m - n} (too small)`, `${n} × ${m / n} = ${m}`]);
+    }
+    if (kd === 'between') {
+      const c = rand(3, 4), k = rand(3, 9), lo = n * k - rand(1, n - 1), hi = n * (k + c - 1) + rand(1, n - 1), M = [...Array(c).keys()].map((i) => n * (k + i));
+      return finish(`mu:between:${n},${lo},${hi}`, `Write down all the multiples of ${n} between ${lo} and ${hi}.`, list(M), [
+        nStep({ key: 'first', prompt: `Count up in ${n}s. What is the first multiple of ${n} that is bigger than ${lo}?`, answer: M[0], wrongs: [M[0] - n, lo + n, M[1]], hint: `${n} × ${k - 1} = ${n * (k - 1)} is too small. ${n} × ${k} = ${M[0]}.`, why: `${M[0] - n} is below ${lo}, so the list starts at ${M[0]}.`, resultText: `starts at ${M[0]}` }),
+        sStep({ key: 'ans', prompt: `Keep adding ${n} until you pass ${hi}. Which list has every multiple of ${n} between ${lo} and ${hi}?`, answer: list(M), wrongs: [list(M.slice(0, -1)), list([M[0] - n, ...M]), list([...M, M[c - 1] + n])], hint: `The next one after ${M[c - 1]} is ${M[c - 1] + n}, which is past ${hi}.`, why: `“All” means the list is only right when none is missing and none is outside the range. Check both ends.`, resultText: list(M) }),
+      ], [`${n} × ${k} = ${M[0]} is the first one above ${lo}`, `Keep adding ${n}: ${list(M)}`, `${M[c - 1] + n} is past ${hi}`], { anyOrder: true });
+    }
+    if (kd === 'shared') {
+      const [a, b] = pick([[4, 6], [6, 8], [6, 9], [4, 10], [3, 4], [3, 5], [4, 5], [2, 7], [6, 10], [8, 12], [9, 12], [10, 15], [3, 8], [5, 6]]), L = lcm(a, b), c = rand(2, Math.min(4, Math.floor(99 / L))), lim = Math.min(100, L * c + rand(1, L - 1)), M = [...Array(c).keys()].map((i) => L * (i + 1));
+      const la = [...Array(L / a).keys()].map((i) => (i + 1) * a), lb = [...Array(L / b).keys()].map((i) => (i + 1) * b);
+      return finish(`mu:shared:${a},${b},${lim}`, `Write down all the common multiples of ${a} and ${b} that are less than ${lim}.`, list(M), [
+        nStep({ key: 'lcm', prompt: `${a}: ${list(la)}\n${b}: ${list(lb)}\nWhat is the first number in both times tables?`, answer: L, wrongs: [a * b, a + b, gcd(a, b), L + a].filter((v) => v !== L), hint: `Both lists end at ${L}.`, why: `${L} = ${a} × ${L / a} = ${b} × ${L / b}. It is the lowest common multiple, and every other common multiple is built from it.`, resultText: `first one: ${L}` }),
+        sStep({ key: 'ans', prompt: `Every common multiple of ${a} and ${b} is a multiple of ${L}. Which list has all of them below ${lim}?`, answer: list(M), wrongs: [list(M.slice(1)), list([...M, L * (c + 1)]), list(M.slice(0, -1)), String(L)].filter((w) => w.length), hint: `Count up in ${L}s and stop before ${lim}.`, why: `Once the first common multiple is found there is no need to search again: ${L}, then ${2 * L}, and so on. ${L * (c + 1)} is too big.`, resultText: list(M) }),
+      ], [`First common multiple: ${L}`, `Count up in ${L}s: ${list(M)}`, `${L * (c + 1)} is not less than ${lim}`], { anyOrder: true });
     }
     const [a, b] = pick([[4, 6], [6, 8], [6, 9], [8, 12], [9, 12], [10, 15], [4, 10], [6, 10], [3, 4], [3, 5], [4, 5], [2, 7]]), L = lcm(a, b), yes = L * rand(1, 3);
     const onlyA = a * [...Array(12).keys()].map((i) => i + 2).find((i) => (a * i) % b !== 0 && a * i !== yes), onlyB = b * [...Array(12).keys()].map((i) => i + 2).find((i) => (b * i) % a !== 0 && b * i !== yes);
@@ -404,21 +428,24 @@
   // ============================================================ LI5: real-world problems
   const LCM_PAIRS = [[4, 6], [6, 8], [6, 9], [8, 12], [9, 12], [10, 15], [12, 18], [12, 15], [10, 12], [6, 10], [8, 10], [15, 20], [12, 16], [9, 15], [14, 21], [20, 30], [18, 24], [16, 24], [15, 25], [20, 25]];
   const hcfPair = () => { for (;;) { const g = pick([4, 6, 8, 9, 12, 15, 16, 18]), [m, k] = pick([[2, 5], [3, 5], [3, 7], [5, 7], [2, 7], [4, 7], [3, 8], [5, 8]]); if (g * k <= 144) return [g * m, g * k]; } };
-  const WORDS = ['buses', 'laps', 'visits', 'packs', 'packs2', 'bags', 'bags2', 'ribbon', 'tiles', 'teams', 'range'];
-  const WORD_LCM = ['buses', 'laps', 'visits', 'packs', 'packs2', 'range'];
+  const WORDS = ['buses', 'laps', 'visits', 'packs', 'packs2', 'bags', 'bags2', 'ribbon', 'tiles', 'teams', 'range', 'piles', 'plates'];
+  const WORD_LCM = ['buses', 'laps', 'visits', 'packs', 'packs2', 'range', 'piles'];
+  // numbers with no common factor: the LCM is their product, which the textbook sets on purpose
+  const COPRIME_PAIRS = [[3, 4], [4, 5], [3, 5], [5, 7], [4, 7], [3, 8], [5, 6], [4, 9], [5, 8], [3, 7], [6, 7], [7, 8]];
   function numWord(kind) {
     const kd = kind || pick(WORDS), [N1, N2] = shuffle(NAMES);
     if (WORD_LCM.includes(kd)) {
-      let [a, b] = pick(LCM_PAIRS); if (kd === 'laps') { a *= 10; b *= 10; }
-      const L = lcm(a, b);
-      const which = (story) => sStep({ key: 'which', prompt: `${story} Which calculation does this need?`, answer: `The LCM of ${a} and ${b}: the first number in both times tables`, wrongs: [`The HCF of ${a} and ${b}: the biggest number that divides both`, `${a} + ${b}`, `${a} × ${b}`],
+      let [a, b] = pick(kd === 'piles' ? COPRIME_PAIRS : LCM_PAIRS); if (kd === 'laps') { a *= 10; b *= 10; }
+      const L = lcm(a, b), co = L === a * b;
+      const which = (story) => sStep({ key: 'which', prompt: `${story} Which calculation does this need?`, answer: `The LCM of ${a} and ${b}: the first number in both times tables`, wrongs: [`The HCF of ${a} and ${b}: the biggest number that divides both`, `${a} + ${b}`, co ? `${b} − ${a}` : `${a} × ${b}`],
         hint: 'Things that repeat and line up again need multiples.', why: `The answer has to be a multiple of ${a} AND of ${b}, and the first time that happens is the LCM. The answer will be BIGGER than both numbers, which rules out the HCF.`, resultText: `LCM of ${a} and ${b}` });
-      const find = (unit) => nStep({ key: 'lcm', prompt: `${a}: ${list([...Array(L / a).keys()].map((i) => (i + 1) * a))}\n${b}: ${list([...Array(L / b).keys()].map((i) => (i + 1) * b))}\nWhat is the LCM of ${a} and ${b}?`, answer: L, wrongs: [a * b, gcd(a, b), a + b, L * 2], hint: `The first number in both lists is ${L}.`, why: `${L} = ${a} × ${L / a} = ${b} × ${L / b}.`, resultText: `LCM = ${L}${unit ? ' ' + unit : ''}` });
+      const find = (unit) => nStep({ key: 'lcm', prompt: `${a}: ${list([...Array(L / a).keys()].map((i) => (i + 1) * a))}\n${b}: ${list([...Array(L / b).keys()].map((i) => (i + 1) * b))}\nWhat is the LCM of ${a} and ${b}?`, answer: L, wrongs: [a * b, gcd(a, b), a + b, L * 2].filter((v) => v !== L), hint: `The first number in both lists is ${L}.`, why: `${L} = ${a} × ${L / a} = ${b} × ${L / b}.${co ? ` ${a} and ${b} share no factor except 1, so nothing smaller than ${a} × ${b} works.` : ''}`, resultText: `LCM = ${L}${unit ? ' ' + unit : ''}` });
       const lines = [`Multiples of ${a}: ${list([...Array(L / a).keys()].map((i) => (i + 1) * a))}`, `Multiples of ${b}: ${list([...Array(L / b).keys()].map((i) => (i + 1) * b))}`, `LCM = ${L}`];
       if (kd === 'buses') return finish(`wd:buses:${a},${b}`, `Bus A leaves the station every ${a} minutes and bus B leaves every ${b} minutes. Both leave together at 9:00 am. After how many minutes do they next leave together?`, L, [which('The buses keep repeating, and we want the next time they match.'), find('minutes')], lines);
       if (kd === 'laps') return finish(`wd:laps:${a},${b}`, `${N1} takes ${a} seconds to run one lap of a track and ${N2} takes ${b} seconds. They start together. After how many seconds are they next at the start line together?`, L, [which('Each runner passes the start again and again.'), find('seconds')], lines);
       if (kd === 'visits') return finish(`wd:visits:${a},${b}`, `${N1} goes to the library every ${a} days and ${N2} goes every ${b} days. Both go today. In how many days will they next both go on the same day?`, L, [which('Both visits repeat, and we want the next day they match.'), find('days')], lines);
       if (kd === 'packs') return finish(`wd:packs:${a},${b}`, `Burgers come in packs of ${a} and buns come in packs of ${b}. ${N1} wants exactly the same number of burgers as buns, with none left over. What is the smallest number of burgers ${N1} can buy?`, L, [which(`The number of burgers is a multiple of ${a}. The number of buns is a multiple of ${b}. They must be equal.`), find('burgers')], lines);
+      if (kd === 'piles') return finish(`wd:piles:${a},${b}`, `A jar of marbles can be shared equally among ${a} children, with none left over. The same jar can also be shared equally among ${b} children, with none left over. What is the smallest number of marbles that could be in the jar?`, L, [which(`The number of marbles is a multiple of ${a} and also a multiple of ${b}.`), find('marbles')], lines);
       if (kd === 'packs2') {
         return finish(`wd:packs2:${a},${b}`, `Burgers come in packs of ${a} and buns come in packs of ${b}. ${N1} wants exactly the same number of burgers as buns, with none left over, and buys as few as possible. How many packs of buns does ${N1} buy?`, L / b, [which(`The number of burgers is a multiple of ${a}. The number of buns is a multiple of ${b}. They must be equal.`), find('of each'),
           nStep({ key: 'ans', prompt: `${N1} needs ${L} buns, in packs of ${b}. How many packs?   ${L} ÷ ${b} = ?`, answer: L / b, wrongs: [L / a, L, b].filter((v) => v !== L / b), expr: `${L} ÷ ${b}`, why: `The LCM is the number of buns, not the number of packs. Read the question again before writing the answer. (The burgers need ${L} ÷ ${a} = ${L / a} packs.)`, resultText: `${L / b} packs of buns` }),
@@ -440,6 +467,12 @@
         nStep({ key: 'ans', prompt: `There are ${g} bags and ${a} red sweets. How many red sweets in each bag?   ${a} ÷ ${g} = ?`, answer: a / g, wrongs: [b / g, g, a / g + b / g].filter((v) => v !== a / g), expr: `${a} ÷ ${g}`, why: `The HCF is the number of BAGS. The question asks what is inside one bag: ${a / g} red and ${b / g} blue.`, resultText: `${a / g} red sweets in each bag` }),
       ], [...lines, `${a} ÷ ${g} = ${a / g} red sweets in each bag`]);
     }
+    if (kd === 'plates') {
+      const tot = a / g + b / g;
+      return finish(`wd:plates:${a},${b}`, `A cook has ${a} carrots and ${b} parsnips. Each plate holds only one kind of vegetable. Every plate holds the same number of vegetables, and that number is as large as possible. How many plates are used altogether?`, tot, [which(`The number on a plate must divide the ${a} carrots and the ${b} parsnips exactly, and be as large as possible.`), find('on each plate'),
+        nStep({ key: 'ans', prompt: `Each plate holds ${g}. Plates of carrots: ${a} ÷ ${g} = ${a / g}. Plates of parsnips: ${b} ÷ ${g} = ${b / g}. How many plates altogether?`, answer: tot, wrongs: [g, a / g, b / g, tot + 1].filter((v) => v !== tot), expr: `${a / g} + ${b / g}`, why: `The HCF is how many go ON a plate. The question asks for the number OF plates, so there are two more steps: divide each amount by ${g}, then add.`, resultText: `${tot} plates` }),
+      ], [...lines, `${a} ÷ ${g} = ${a / g} plates of carrots`, `${b} ÷ ${g} = ${b / g} plates of parsnips`, `${a / g} + ${b / g} = ${tot} plates`]);
+    }
     if (kd === 'ribbon') return finish(`wd:ribbon:${a},${b}`, `Two ribbons are ${a} cm and ${b} cm long. Both are cut into pieces of the same length, with nothing wasted. What is the greatest possible length of each piece, in cm?`, g, [which(`The length of a piece must divide ${a} and ${b} exactly.`), find('cm')], lines);
     if (kd === 'tiles') return finish(`wd:tiles:${a},${b}`, `A rectangular floor is ${a} cm by ${b} cm. It is covered exactly by identical square tiles, with no cutting. What is the side length, in cm, of the largest tile that can be used?`, g, [which(`The side of the tile must fit a whole number of times along ${a} cm and along ${b} cm.`), find('cm')], lines);
     return finish(`wd:teams:${a},${b}`, `${a} girls and ${b} boys are split into teams. Every team has the same number of girls, and every team has the same number of boys. What is the greatest number of teams?`, g, [which(`The number of teams must divide the ${a} girls and the ${b} boys exactly.`), find('teams')], lines);
@@ -456,12 +489,12 @@
   // primes there are.
   const bareTree = (kd) => () => { const p = numTree(kd); delete p.diagram; return p; };
   const EXAM_MAIN = (k) => [
-    () => numFactors(k % 2 ? 'is' : 'list'), () => numMultiples('nth'), () => numMultiples(k % 2 ? 'range' : 'common'), () => numPrime('which'), () => numPrime(k % 2 ? 'not' : 'count'),
+    () => numFactors(['list', 'is', 'rows'][k % 3]), () => numMultiples('nth'), () => numMultiples(['range', 'between', 'shared', 'common', 'between', 'shared'][k - 1]), () => numPrime('which'), () => numPrime(k % 2 ? 'not' : 'count'),
     () => numDivis(k % 2 ? 'd3' : 'd9'), () => numDivis(k % 2 ? 'd6' : 'd4'), () => numDivis('digit'), bareTree('small'), bareTree('index'),
     () => numTree('value'), () => numList('hcf'), () => numList('lcm'), () => numVenn(k % 2 ? 'read-hcf' : 'read-num'), () => numVenn('read-lcm'),
     bareTree('big'), () => numVenn('hcf'), () => numVenn('lcm'), () => [() => numVenn('ihcf'), () => numVenn('ilcm'), () => numList('hcf3'), () => numList('lcm3'), () => numVenn('ilcm'), () => numVenn('ihcf')][k - 1](), () => numTree('square')];
   // one story that needs the LCM and one that needs the HCF, in an order that changes
-  const BONUS_A = [() => numWord('buses'), () => numWord('bags'), () => numWord('packs2'), () => numWord('tiles'), () => numWord('visits'), () => numWord('teams')];
+  const BONUS_A = [() => numWord('buses'), () => numWord('bags'), () => numWord('packs2'), () => numWord('tiles'), () => numWord('piles'), () => numWord('plates')];
   const BONUS_B = [() => numWord('ribbon'), () => numWord('range'), () => numWord('bags2'), () => numWord('laps'), () => numWord('teams'), () => numWord('packs')];
   function numExamPaper(k) {
     const i = ((k - 1) % 6 + 6) % 6;

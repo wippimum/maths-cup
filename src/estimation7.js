@@ -233,7 +233,7 @@
     ], [`${a} → ${fmtN(Ra)} (${da})`, `${b} → ${fmtN(Rb)} (${db})`, over ? 'The estimate is too big: an overestimate' : 'The estimate is too small: an underestimate']);
   }
 
-  const CHECKS = ['tf', 'abc', 'wrong'];
+  const CHECKS = ['tf', 'abc', 'wrong', 'point'];
   function estCheck(kind) {
     const kd = kind || pick(CHECKS);
     if (kd === 'tf') {
@@ -265,6 +265,21 @@
         nStep({ key: 'est', prompt: `${fmtN(Ra)} × ${fmtN(Rb)} = ?`, answer: est, wrongs: [Ra + Rb, est * 10, est / 10], expr: `${fmtN(Ra)} × ${fmtN(Rb)}`, why: `The estimate will not be the exact answer, but it will be the right SIZE.`, resultText: `≈ ${fmtN(est)}` }),
         sStep({ key: 'ans', prompt: `The estimate is ${fmtN(est)}. Which of ${c.join(', ')} is closest to it?`, answer: right, wrongs: [c[0], c[2], fmtN(est)], hint: `${right} is the only one of a similar size to ${fmtN(est)}.`, why: `All three have the same digits. Only the decimal point moves, and the estimate tells you where it belongs.`, resultText: `${a} × ${b} = ${right}` }),
       ], [`${a} × ${b} ≈ ${fmtN(Ra)} × ${fmtN(Rb)} = ${fmtN(est)}`, `The closest is ${right}`]);
+    }
+    if (kd === 'point') {
+      // the textbook's "the decimal point is missing": the digits are given, the size is not
+      let A, B, ea, eb, a, b, c, Ra, Rb, est;
+      for (;;) {
+        A = rand(12, 98); B = rand(12, 98); ea = pick([0, -1]); eb = pick([0, -1]);
+        if (A % 10 === 0 || B % 10 === 0 || (A * B) % 10 === 0 || ea + eb === 0) continue;
+        a = fmtPow(A, ea); b = fmtPow(B, eb); c = [-1, 0, 1].map((k) => strip(fmtPow(A * B, ea + eb + k))); Ra = Number(roundSF(a, 1)); Rb = Number(roundSF(b, 1)); est = r6(Ra * Rb);
+        if (est / Number(c[1]) > 0.6 && est / Number(c[1]) < 1.6 && Math.abs(est - Number(c[1])) * 2 < Math.abs(est - Number(c[0])) && Math.abs(est - Number(c[1])) * 2 < Math.abs(est - Number(c[2]))) break;
+      }
+      const right = c[1], digits = String(A * B);
+      return finish(`ck:point:${a},${b}`, `${a} × ${b} = ${digits}, but the decimal point has been left out of the answer. Use an estimate to write the answer with the decimal point in the right place.`, right, [roundOne(a, Ra, 'ra'), roundOne(b, Rb, 'rb'),
+        nStep({ key: 'est', prompt: `${fmtN(Ra)} × ${fmtN(Rb)} = ?`, answer: est, wrongs: [Ra + Rb, est * 10, est / 10], expr: `${fmtN(Ra)} × ${fmtN(Rb)}`, why: `The estimate gives the SIZE of the answer. The digits ${digits} are already known.`, resultText: `≈ ${fmtN(est)}` }),
+        sStep({ key: 'ans', prompt: `The answer has the digits ${digits} and is about ${fmtN(est)}. Where does the decimal point go?`, answer: right, wrongs: [c[0], c[2], digits].filter((w) => w !== right), hint: `${right} is the only one of a similar size to ${fmtN(est)}.`, why: `Moving the point one place makes the number ten times bigger or smaller, so only one position can be near ${fmtN(est)}.`, resultText: `${a} × ${b} = ${right}` }),
+      ], [`${a} × ${b} ≈ ${fmtN(Ra)} × ${fmtN(Rb)} = ${fmtN(est)}`, `Digits ${digits}, size about ${fmtN(est)}`, `${right}`]);
     }
     let A, B, Ra, Rb, est; do { A = rand(12, 98); B = rand(12, 98); Ra = Number(roundSF(String(A), 1)); Rb = Number(roundSF(String(B), 1)); est = Ra * Rb; } while (A % 10 === 0 || B % 10 === 0 || est / (A * B) < 0.75 || est / (A * B) > 1.35);
     const N = pick(NAMES), good = Math.random() < 0.5, shown = good ? A * B : pick([A * B * 10, A + B, A * B * 100]), work = `${Ra} × ${Rb} = ${est}`;
@@ -314,7 +329,7 @@
 
   // ============================================================ the ten guided problems
   const PROBLEMS = [() => estContext('big'), () => estContext('small'), () => estCalc('frac'), () => estCalc('frac2'), () => estOver('div'),
-    () => estCheck('abc'), () => estCheck('wrong'), () => estWord('wage'), () => estWord('share'), () => estWord('three')];
+    () => estCheck(pick(['abc', 'point'])), () => estCheck('wrong'), () => estWord('wage'), () => estWord('share'), () => estWord('three')];
   let pi = 0;
   const estProblems = () => PROBLEMS[pi++ % PROBLEMS.length]();
 
@@ -323,7 +338,7 @@
     () => estSigDigit(), () => estRound('whole1'), () => estRound('whole'), () => estRound('zerow'), () => estRound('dec'),
     () => estRound('dec'), () => estRound('small'), () => estRound(k % 2 ? 'zerod' : 'small'), () => estRound('nine'), () => estContext(k % 2 ? 'small' : 'big'),
     () => estCalc(k % 2 ? 'add' : 'sub'), () => estCalc('mul'), () => estCalc('muldec'), () => estCalc('div'), () => estCalc('frac'),
-    () => estCalc('frac2'), () => estOver(['add', 'mul', 'div'][k % 3]), () => estCheck('tf'), () => estCheck('abc'), () => estCheck('wrong')];
+    () => estCalc('frac2'), () => estOver(['add', 'mul', 'div'][k % 3]), () => estCheck('tf'), () => estCheck(k % 2 ? 'abc' : 'point'), () => estCheck('wrong')];
   const BONUS_A = ['pens', 'wage', 'share', 'runners', 'bags', 'three'];
   const BONUS_B = ['three', 'share', 'runners', 'bags', 'wage', 'pens'];
   function estExamPaper(k) {

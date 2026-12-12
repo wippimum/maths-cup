@@ -62,6 +62,10 @@ function truth(p) {
     const exactOnes = c.filter((v) => equalsFrac(v, [product, 10n ** BigInt(ia + ib)]));
     return claim(exactOnes.length === 1 && exactOnes[0] === A && c.every((v) => v === A || Math.abs(Number(v) - est) > 2 * Math.abs(Number(A) - est)));
   }
+  if (/^ck:point/.test(sig)) {
+    const m = g.match(/^(\S+) × (\S+) = (\d+), but/), ia = (m[1].split('.')[1] || '').length, ib = (m[2].split('.')[1] || '').length, product = BigInt(m[1].replace('.', '')) * BigInt(m[2].replace('.', '')), est = sf1(m[1]) * sf1(m[2]);
+    return claim(String(product) === m[3] && ia + ib > 0 && A !== m[3] && A.replace('.', '').replace(/^0+/, '') === m[3] && equalsFrac(A, [product, 10n ** BigInt(ia + ib)]) && Math.abs(Number(A) - est) < Math.abs(Number(A) * 10 - est) && Math.abs(Number(A) - est) < Math.abs(Number(A) / 10 - est));
+  }
   if (/^ck:wrong/.test(sig)) { const a = Number(n[0]), b = Number(n[1]), shown = Number(n[2]), est = sf1(a) * sf1(b), right = shown === a * b; return claim(/^It could be right/.test(A) === right && A.includes(`= ${est} `) && (right ? est / shown > 0.7 && est / shown < 1.4 : shown / est > 5 || est / shown > 5)); }
   if (/^wd:pens/.test(sig)) return claim(close(A, sf1(n[0]) * sf1(n[1]) / 100) && /pounds/.test(g) && Number.isInteger(Number(n[0])) && Number.isInteger(Number(n[1])));
   if (/^wd:share/.test(sig)) return claim(close(A, sf1(n[0]) / sf1(n[1])) && Number.isInteger(Number(n[1])));
@@ -122,8 +126,8 @@ const subj = W.SUBJECTS.find((s) => s.id === 'y7est');
 ok(!!subj && subj.year === 7, 'no Year 7 estimation tile');
 const y7 = W.SUBJECTS.filter((s) => s.year === 7).map((s) => s.id);
 ok(y7.indexOf('y7est') > y7.indexOf('y7frac') && y7.indexOf('y7est') < y7.indexOf('y7num'), `Year 7 tiles are out of order: ${y7}`);
-const SD = /significant figure of/, RD = /^Round \d/, RDW = /^Round \d+ to/, RDD = /^Round \d+\.\d+ to/, CX = /Round this number/, CA = /^Estimate the value of/, OV = /bigger or smaller than the exact/, TF = /^True or false/, ABC = /is one of these numbers/, WR = /on a calculator/, WD = /Estimate (the total|how much|\w+'s pay)/;
-const LESSONS = { 'est7-les1': [SD, RDW, RDW, RDW, RDW, RDW, RDW, RDW, RD, CX], 'est7-les2': [SD, RDD, RDD, RDD, RDD, RDD, RDD, RDD, RDD, CX], 'est7-les3': Array(10).fill(CA), 'est7-les4': [OV, OV, OV, TF, TF, TF, ABC, ABC, WR, WR], 'est7-les5': Array(10).fill(WD) };
+const SD = /significant figure of/, RD = /^Round \d/, RDW = /^Round \d+ to/, RDD = /^Round \d+\.\d+ to/, CX = /Round this number/, CA = /^Estimate the value of/, OV = /bigger or smaller than the exact/, TF = /^True or false/, ABC = /is one of these numbers|decimal point has been left out/, WR = /on a calculator/, WD = /Estimate (the total|how much|\w+'s pay)/;
+const LESSONS = { 'est7-les1': [SD, RDW, RDW, RDW, RDW, RDW, RDW, RDW, RD, CX], 'est7-les2': [SD, RDD, RDD, RDD, RDD, RDD, RDD, RDD, RDD, CX], 'est7-les3': Array(10).fill(CA), 'est7-les4': [OV, OV, OV, TF, TF, ABC, ABC, ABC, ABC, WR], 'est7-les5': Array(10).fill(WD) };
 for (const [id, kinds] of Object.entries(LESSONS)) for (let r = 0; r < 20; r++) {
   const mm = W.buildMatchFor('y7est', id, 10);
   ok(mm.length === 10 && new Set(mm.map((p) => p.sig)).size === 10, `${id}: not ten different questions`);

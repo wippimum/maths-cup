@@ -996,7 +996,7 @@
       LESSON('est7-les3', 'Lessons · ten questions, easy to hard', 'Lesson 3: estimate a calculation', '≈',
         [() => T.estCalc('add'), () => T.estCalc('sub'), () => T.estCalc('mul'), () => T.estCalc('mul'), () => T.estCalc('muldec'), () => T.estCalc('muldec'), () => T.estCalc('div'), () => T.estCalc('div'), () => T.estCalc('frac'), () => T.estCalc('frac2')]),
       LESSON('est7-les4', 'Lessons · ten questions, easy to hard', 'Lesson 4: use an estimate to check', '✅',
-        [() => T.estOver('add'), () => T.estOver('mul'), () => T.estOver('div'), () => T.estCheck('tf'), () => T.estCheck('tf'), () => T.estCheck('tf'), () => T.estCheck('abc'), () => T.estCheck('abc'), () => T.estCheck('wrong'), () => T.estCheck('wrong')]),
+        [() => T.estOver('add'), () => T.estOver('mul'), () => T.estOver('div'), () => T.estCheck('tf'), () => T.estCheck('tf'), () => T.estCheck('abc'), () => T.estCheck('abc'), () => T.estCheck('point'), () => T.estCheck('point'), () => T.estCheck('wrong')]),
       LESSON('est7-les5', 'Lessons · ten questions, easy to hard', 'Lesson 5: worded problems', '🗣️',
         [() => T.estWord('bags'), () => T.estWord('wage'), () => T.estWord('pens'), () => T.estWord('share'), () => T.estWord('runners'), () => T.estWord('three'), () => T.estWord('pens'), () => T.estWord('wage'), () => T.estWord('share'), () => T.estWord('three')]),
       { id: 'est7-ps', group: 'Problem solving · step by step', name: 'Problems 1–10: measurements, fractions, checks, costs', badge: '🧩', generate: () => T.estProblems() },
@@ -1015,7 +1015,7 @@
       { id: 'est7-frac', group: 'Drill · estimating', drill: true, name: 'Estimate: (78.43 × 6.24) ÷ 19.76', badge: '🧮', generate: () => T.estCalc(pick(['frac', 'frac2'])) },
       { id: 'est7-over', group: 'Drill · checking', drill: true, name: 'Overestimate or underestimate?', badge: '↕️', generate: () => T.estOver() },
       { id: 'est7-tf', group: 'Drill · checking', drill: true, name: 'True or false?', badge: '❓', generate: () => T.estCheck('tf') },
-      { id: 'est7-abc', group: 'Drill · checking', drill: true, name: 'Pick the right answer, spot the wrong one', badge: '🕵️', generate: () => T.estCheck(pick(['abc', 'wrong'])) },
+      { id: 'est7-abc', group: 'Drill · checking', drill: true, name: 'Pick the right answer, spot the wrong one', badge: '🕵️', generate: () => T.estCheck(pick(['abc', 'wrong', 'point'])) },
       { id: 'est7-word', group: 'Drill · worded problems', drill: true, name: 'Costs, wages and shares', badge: '🗣️', generate: () => T.estWord() },
     ] },
     // Year 7 Topic 7: Linear equations. The balance method from the class book, then forming
@@ -1054,7 +1054,7 @@
     // then the HCF and LCM by Venn diagram and in real-world stories. See number7.js.
     { id: 'y7num', year: 7, name: 'Number: primes, factor trees, HCF and LCM', icon: '🌳', blurb: 'Topic 6. Five lessons, ten guided problems, then six exams of 20 questions + 2 bonus. Single skills are in the drill drawer.', levels: [
       LESSON('num7-les1', 'Lessons · ten questions, easy to hard', 'Lesson 1: factors, multiples and primes', '1️⃣',
-        [() => T.numFactors('is'), () => T.numFactors('list'), () => T.numFactors('pairs'), () => T.numMultiples('nth'), () => T.numMultiples('range'), () => T.numMultiples('common'), () => T.numPrime('one'), () => T.numPrime('which'), () => T.numPrime('not'), () => T.numPrime('count')]),
+        [() => T.numFactors('is'), () => T.numFactors('list'), () => T.numFactors('rows'), () => T.numMultiples('nth'), () => T.numMultiples('between'), () => T.numMultiples('shared'), () => T.numPrime('one'), () => T.numPrime('which'), () => T.numPrime('not'), () => T.numPrime('count')]),
       LESSON('num7-les2', 'Lessons · ten questions, easy to hard', 'Lesson 2: divisibility rules', '2️⃣',
         [() => T.numDivis('d5'), () => T.numDivis('d3'), () => T.numDivis('d3'), () => T.numDivis('d9'), () => T.numDivis('d4'), () => T.numDivis('d4'), () => T.numDivis('d6'), () => T.numDivis('d6'), () => T.numDivis('d9'), () => T.numDivis('digit')]),
       LESSON('num7-les3', 'Lessons · ten questions, easy to hard', 'Lesson 3: prime factor trees', '🌳',
@@ -1062,7 +1062,7 @@
       LESSON('num7-les4', 'Lessons · ten questions, easy to hard', 'Lesson 4: HCF and LCM, by lists and by Venn diagram', '⭕',
         [() => T.numList('hcf'), () => T.numList('lcm'), () => T.numList('coprime'), () => T.numList(pick(['hcf3', 'lcm3'])), () => T.numVenn('read-hcf'), () => T.numVenn('read-lcm'), () => T.numVenn('hcf'), () => T.numVenn('lcm'), () => T.numVenn('ihcf'), () => T.numVenn('ilcm')]),
       LESSON('num7-les5', 'Lessons · ten questions, easy to hard', 'Lesson 5: HCF or LCM? Real-world problems', '🚌',
-        [() => T.numWord('buses'), () => T.numWord('bags'), () => T.numWord('visits'), () => T.numWord('ribbon'), () => T.numWord('packs'), () => T.numWord('teams'), () => T.numWord('laps'), () => T.numWord('tiles'), () => T.numWord(pick(['packs2', 'bags2'])), () => T.numWord('range')]),
+        [() => T.numWord('buses'), () => T.numWord('bags'), () => T.numWord('visits'), () => T.numWord('ribbon'), () => T.numWord('packs'), () => T.numWord('teams'), () => T.numWord('piles'), () => T.numWord('tiles'), () => T.numWord(pick(['packs2', 'bags2', 'plates'])), () => T.numWord('range')]),
       { id: 'num7-ps', group: 'Problem solving · step by step', name: 'Problems 1–10: trees, Venn diagrams, buses, party bags', badge: '🧩', generate: () => T.numProblems() },
       ...[1, 2, 3, 4, 5, 6].map((k) => EXAM('num7', k, (n) => T.numExamPaper(n), 'Exams · no steps, just the answer')),
       { id: 'num7-fac', group: 'Drill · factors, multiples, primes', drill: true, name: 'Factors and factor pairs', badge: '➗', generate: () => T.numFactors() },
