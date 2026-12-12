@@ -160,10 +160,10 @@ for (const l of exams) for (let r = 0; r < Math.max(5, REPS / 20); r++) {
   });
 }
 
-// ---- typed answers: a plain number is typed, not chosen
+// ---- typed answers: a plain number is typed, not chosen (test-typed.js covers the other kinds)
 for (const l of exams) for (let r = 0; r < 5; r++) for (const p of W.buildMatchFor('y7est', l.id)) {
   const st = p.steps[0], numeric = /^−?\d+(\.\d+)?$/.test(String(p.answer));
-  ok((st.mode === 'type') === numeric, `${l.name}: "${p.given}" (answer ${p.answer}) is ${st.mode}`);
+  ok(!numeric || st.mode === 'type', `${l.name}: "${p.given}" (answer ${p.answer}) is ${st.mode}`);
   if (!numeric) continue;
   const A = String(p.answer), n = Number(A);
   // 5.0 may be typed as 5, and 0.050 as 0.05: the number is what is marked

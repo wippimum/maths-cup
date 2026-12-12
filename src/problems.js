@@ -683,7 +683,7 @@
   const A7 = { not: () => T.lessonNotation(), facts: () => T.angFacts(), spot: () => T.parSpot(), let: () => T.parLetters(),
     F: () => T.parOne('corresponding'), Z: () => T.parOne('alternate'), C: () => T.parOne('cointerior'), any: () => T.parOne(),
     conv: () => T.parConverse(), chain: () => T.parChain(), tri: () => T.parTriangle(['between', 'cut', 'bow']), triH: () => T.parTriangle(), alg: () => T.parAlgebra() };
-  const y7AngExam = (k) => T.examPaper({
+  const y7AngExam = (k) => T.examPaper({ typed: true,
     main: [A7.not, A7.not, A7.facts, A7.facts, A7.facts, A7.spot, A7.spot, A7.let, A7.F, A7.Z, A7.C, A7.any, A7.any, A7.conv, A7.chain, A7.chain, A7.tri, k % 2 ? A7.conv : A7.chain, A7.tri, A7.alg],
     bonus: k % 3 === 0 ? [A7.chain, A7.triH] : k % 3 === 1 ? [A7.triH, A7.alg] : [A7.alg, A7.triH] });
   const EXAM = (key, k, paper, group) => ({ id: `${key}-exam${k}`, group, name: `Exam ${k}`, badge: '🎓', len: 22, exam: { main: 20, bonus: 2 },

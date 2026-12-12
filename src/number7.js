@@ -127,7 +127,7 @@
       return finish(`fa:list:${n}`, `Write down all the factors of ${n}.`, list(F), [pairStep,
         sStep({ key: 'ans', prompt: `Now write the numbers from those pairs in order. Which is the full list of factors of ${n}?`, answer: list(F), wrongs: [list(F.slice(1, -1)), list(F.filter((d) => d !== mid)), list([...F, extra].sort((a, b) => a - b))],
           hint: `Start at 1 and end at ${n}.`, why: `1 and the number itself are always factors. They are the pair most often left off.`, resultText: `Factors of ${n}: ${list(F)}` }),
-      ], [list(pairs), `Factors of ${n}: ${list(F)}`]);
+      ], [list(pairs), `Factors of ${n}: ${list(F)}`], { anyOrder: true });
     }
     // common factors of two numbers
     let a, b, g; do { g = pick([4, 6, 8, 9, 10, 12]); const [m, k] = pick([[2, 3], [3, 4], [2, 5], [3, 5], [1, 2], [1, 3]]); a = g * m; b = g * k; } while (b > 60);
@@ -136,7 +136,7 @@
       sStep({ key: 'fa', prompt: `Which list shows all the factors of ${a}?`, answer: list(Fa), wrongs: [list(Fa.slice(1, -1)), list(Fa.slice(0, -1)), list([a, 2 * a, 3 * a, 4 * a])], hint: `Work in pairs: ${Fa.filter((d) => d * d <= a).map((d) => `${d} × ${a / d}`).join(', ')}.`, why: `The last option is the start of the ${a} times table. Those are multiples, not factors.`, resultText: `${a}: ${list(Fa)}` }),
       sStep({ key: 'fb', prompt: `Which list shows all the factors of ${b}?`, answer: list(Fb), wrongs: [list(Fb.slice(1, -1)), list(Fb.slice(0, -1)), list([b, 2 * b, 3 * b, 4 * b])], hint: `Work in pairs: ${Fb.filter((d) => d * d <= b).map((d) => `${d} × ${b / d}`).join(', ')}.`, why: `Factor pairs, in order, so none is missed.`, resultText: `${b}: ${list(Fb)}` }),
       sStep({ key: 'ans', prompt: `${a}: ${list(Fa)}\n${b}: ${list(Fb)}\nWhich numbers are in BOTH lists?`, answer: list(C), wrongs: [String(g), list(C.slice(1)), list(Fa)], hint: `Go along the first list and tick each number that is also in the second.`, why: `“Common” means shared. 1 is a factor of everything, so it is always a common factor. The biggest one, ${g}, is the HCF.`, resultText: `Common factors: ${list(C)}` }),
-    ], [`${a}: ${list(Fa)}`, `${b}: ${list(Fb)}`, `Common factors: ${list(C)}`]);
+    ], [`${a}: ${list(Fa)}`, `${b}: ${list(Fb)}`, `Common factors: ${list(C)}`], { anyOrder: true });
   }
 
   const MULTIPLES = ['list', 'nth', 'range', 'common'];

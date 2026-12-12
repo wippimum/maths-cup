@@ -363,7 +363,7 @@
   const BONUS_B = [pFormulaUse, pPerimSub, pThree, pKart, pRule, pFormulaUse];
   function algExamPaper(k) {
     const i = ((k - 1) % 6 + 6) % 6;
-    return T().examPaper({ main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]] });
+    return T().examPaper({ typed: true, main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]] });
   }
 
   const api = { algCollect, algProduct, algWords, subOne, subPowers, subFormula, algProblems, algExamPaper, pRule,
