@@ -127,6 +127,18 @@ at the foot of the list, for when an exam's "go back over" points at one weaknes
 A level joins the drawer with `drill: true`; a lesson is `LESSON(id, group, name, badge,
 [ten generators in order])` in `src/problems.js`.
 
+**Year 7 algebra (build 60)** is the school's Topic 2, and the third topic on the exam
+format. `src/algebra7.js` adds what Year 7 asks beyond the Year 6 tile: simplifying products
+(`3a × 4b`), expressions from sentences including the back-to-front ones, substitution with
+one letter, with powers (`mn²`), and into real formulas (`v = u + at`, `s = ut + ½at²`).
+The tile has three lessons (one per learning intention), ten guided problems, six exams and
+a drill drawer. A one-term like-terms answer is chosen, a two-term one is built from cards
+and accepted in either order. `test/test-algebra7.js` checks every answer by putting numbers
+in for the letters.
+
+Fractions gained the last two things on the school's list in the same build: reciprocals
+(of a fraction, a whole number, a mixed number) and division where one side is a whole number.
+
 **Year 7 angles is the second topic on the format** (build 58): six exams built from the
 tile's own guided levels, notation first and the algebra last. That topic has no word
 problems, so its two bonus questions are the multi-step ones: a chain of facts through

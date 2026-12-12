@@ -14,7 +14,7 @@
 const path = '../src/';
 const W = {};
 for (const f of ['numbers', 'format', 'fraction', 'mathfmt', 'unaided', 'parser', 'explanations', 'figures', 'steps', 'topics',
-  'topics2', 'topics3', 'topics4', 'topics5', 'primes', 'coords', 'numeracy1', 'algebra1', 'curriculum1', 'curriculum2', 'year7', 'fracexam7', 'computing7', 'geometry7',
+  'topics2', 'topics3', 'topics4', 'topics5', 'primes', 'coords', 'numeracy1', 'algebra1', 'curriculum1', 'curriculum2', 'year7', 'fracexam7', 'algebra7', 'computing7', 'geometry7',
   'harder', 'harder2', 'bidmas', 'solving', 'problems']) Object.assign(W, require(path + f + '.js'));
 const REPS = Number(process.env.REPS || 150);
 const F = W.Fraction;
@@ -104,6 +104,14 @@ for (let i = 0; i < REPS; i++) {
   W._fracPS2.forEach((gen, k) => guided(gen(), `problem ${k + 11}`));
   W._fracPS3.forEach((gen, k) => guided(gen(), `problem ${k + 21}`));
 }
+for (let i = 0; i < REPS; i++) {
+  guided(W.divWhole(), 'divWhole');
+  // a reciprocal: the number times its answer is 1, and every step has exactly one right option
+  const r = W.recip(), from = Q(r.given.match(/of (.+)\.$/)[1]);
+  ok(same(from.mul(Q(r.answer)), new F(1, 1)), `recip: "${r.given}" claims ${r.answer}`);
+  r.steps.forEach((st) => ok(st.pool.length >= 3 && st.pool.filter((v) => st.check(v).correct).length === 1 && (st.why || '').length > 20, `recip/${st.key}: options [${st.pool.join(' | ')}]`));
+  ok(r.steps[r.steps.length - 1].isAnswer && r.steps[r.steps.length - 1].check(r.answer).correct, 'recip: the last step rejects its answer');
+}
 ok(W._fracPS1.length + W._fracPS2.length === 20 && W._fracPS3.length === 10, 'there should be twenty guided problems and ten that work backwards');
 // the two problem levels walk their ten in order
 for (const lvl of ['y7-ps1', 'y7-ps2', 'y7-ps3', 'y7-adv-sheet', 'y7-adv', 'y7-mixpm']) {
@@ -158,7 +166,7 @@ ok(new Set([Math.random(), Math.random(), Math.random()]).size === 3, 'a seeded 
 
 // ---- 4. the five lessons: ten questions, in the order the lesson climbs, and every old level still reachable
 const LESSONS = { 'y7-les1': [/Fill in|Find b/, /Fill in|Find b/, /lowest terms/, /lowest terms/, /lowest terms/, /Put in order/, /Put in order/, /Put in order/, /decimal|as a fraction/, /decimal|as a fraction/],
-  'y7-les3': Array(10).fill(/ \+ /), 'y7-les4': Array(10).fill(/ − /), 'y7-les5': [/×|of /, /×|of /, / × /, / ÷ /, / ÷ /, / × /, / ÷ /, / × /, / ÷ /, / ÷ /] };
+  'y7-les3': Array(10).fill(/ \+ /), 'y7-les4': Array(10).fill(/ − /), 'y7-les5': [/×|of /, /×|of /, / × /, /reciprocal/, / ÷ /, / × /, / ÷ /, / × /, / ÷ /, / ÷ /] };
 for (const [id, kinds] of Object.entries(LESSONS)) for (let r = 0; r < 20; r++) {
   const m = W.buildMatchFor('y7frac', id, 10);
   ok(m.length === 10 && new Set(m.map((p) => p.sig)).size === 10, `${id}: not ten different questions`);
@@ -166,7 +174,7 @@ for (const [id, kinds] of Object.entries(LESSONS)) for (let r = 0; r < 20; r++) 
 }
 const main = subj.levels.filter((l) => !l.drill), drills = subj.levels.filter((l) => l.drill);
 ok(main.length <= 15, `the fractions menu shows ${main.length} buttons: the point of the lessons was to keep it short`);
-ok(drills.length === 18 && subj.levels.findIndex((l) => l.drill) === main.length, 'the drill levels should all sit together after the main list');
+ok(drills.length === 19 && subj.levels.findIndex((l) => l.drill) === main.length, 'the drill levels should all sit together after the main list');
 
 // ---- 5. Year 7 angles on the same format
 const ang = W.SUBJECTS.find((s) => s.id === 'y7ang'), angExams = ang.levels.filter((l) => l.exam);

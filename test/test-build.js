@@ -55,7 +55,7 @@ const AFTER = {                       // file : files that must already have loa
   primes: ['numbers'], coords: ['topics'],
   algebra1: ['topics'], curriculum1: ['topics'], curriculum2: ['topics', 'figures'], year7: ['topics'], computing7: ['topics', 'explanations'], geometry7: ['topics', 'unaided', 'explanations'], unaided: [],
   harder: ['topics'], harder2: ['topics', 'figures'],
-  problems: ['steps', 'topics', 'harder', 'harder2', 'algebra1', 'curriculum1', 'curriculum2', 'year7', 'fracexam7', 'computing7', 'geometry7', 'unaided', 'solving', 'bidmas'],
+  problems: ['steps', 'topics', 'harder', 'harder2', 'algebra1', 'curriculum1', 'curriculum2', 'year7', 'fracexam7', 'algebra7', 'computing7', 'geometry7', 'unaided', 'solving', 'bidmas'],
   app: ['problems', 'history', 'explanations'],
 };
 Object.entries(AFTER).forEach(([f, deps]) => {

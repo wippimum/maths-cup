@@ -1,0 +1,373 @@
+/* algebra7.js — Year 7, Topic 2: Algebra.
+
+   The school's three learning intentions (Toddle, Dec 2026) and what each one points at:
+     LI1  Intro to algebra            algebraic notation (a × a, 3 × a, a ÷ 4, 2a × 3b)
+     LI2  Collecting like terms       textbook p89, Exercise 1
+     LI3  Substitution                textbook p118–120, Exercise 1: one letter, two letters,
+                                      powers, negatives, and real formulas (v = u + at)
+
+   algebra1.js (the Year 6 tile) already teaches notation in words, like terms in five
+   tiers and substitution into 3a + 2b. This file adds what Year 7 asks on top of it:
+
+     algProduct   simplifying products and quotients into proper notation
+     algWords     an expression from a sentence, including the back-to-front ones
+                  ("Jess has 6 shirts, which is s more than Becky")
+     subOne       y = 12 − x, find y when x = 7
+     subPowers    mn² and m − n² : the power belongs to one letter only
+     subFormula   v = u + at, A = ½bh, S = ½n(n + 1), f = 1.8c + 32, s = ut + ½at²
+     algProblems  ten guided problems: write the expression or the formula, then use it
+
+   and the exam (algExamPaper): 20 questions + 2 bonus, the format in unaided.js. */
+(function (root) {
+  const W = root.WAC || require('./topics.js');
+  const pickStep = W._pickStep, numberPool = W._numberPool, shuffle = W._shuffle;
+  const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+  const nz = (a, b) => { let v = 0; while (v === 0) v = rand(a, b); return v; };
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const T = () => root.WAC;
+  const MI = '−';
+  const n2 = (v) => (v < 0 ? MI + Math.abs(v) : String(v));
+  const br = (v) => (v < 0 ? `(${MI}${Math.abs(v)})` : String(v));
+  const SUBJ = 'y7alg';
+
+  function nStep(o) {
+    const a = o.answer;
+    let pool = o.pool;
+    if (!pool) {
+      pool = [a];
+      for (const w of [...(o.wrongs || []), a + 1, a - 1, a + 2, a + 10, a - 2]) { if (pool.length >= 4) break; if (Number.isFinite(w) && !pool.includes(w)) pool.push(w); }
+      pool = shuffle(pool);
+    }
+    return pickStep({ key: o.key, prompt: o.prompt, hint: o.hint, why: o.why, longWay: o.longWay, resultText: o.resultText, expected: [a], isAnswer: !!o.isAnswer, pool,
+      diagnose: () => ({ correct: false, id: 'num-wrong', ctx: { answer: n2(a), expr: o.expr } }) });
+  }
+  function sStep(o) {
+    const pool = [o.answer];
+    for (const w of o.wrongs) { if (pool.length >= 4) break; if (w && !pool.includes(w)) pool.push(w); }
+    return pickStep({ key: o.key, prompt: o.prompt, hint: o.hint, why: o.why, longWay: o.longWay, resultText: o.resultText || o.answer, expected: [o.answer], isAnswer: !!o.isAnswer, pool: shuffle(pool),
+      diagnose: () => ({ correct: false, id: 'algebra-notation', ctx: { answer: o.answer, why: o.hint } }) });
+  }
+  const finish = (sig, given, answer, steps, lines, note) => {
+    const last = steps[steps.length - 1];
+    last.isAnswer = true;
+    last.longWay = lines.join('\n');
+    return { subject: SUBJ, sig, given, note, answer: String(answer), steps };
+  };
+  const LET = ['a', 'b', 'm', 'n', 'p', 'x', 'y', 't'];
+  const two = () => { const a = pick(LET); let b; do { b = pick(LET); } while (b === a); return a < b ? [a, b] : [b, a]; };
+
+  // ============================================================ LI1: notation
+  // level 1: one idea each. level 2: numbers and letters multiplied separately.
+  function algProduct(level, only) {
+    const lv = level || pick([1, 1, 2]);
+    const a = pick(LET), [p, q] = two(), k = rand(2, 9), m = rand(2, 6);
+    let q0, right, wrongs, why, steps = null, lines;
+    if (lv === 1) {
+      const kind = pick(only || ['ka', 'aa', 'sum', 'ab', 'div', 'aaa', 'ak']);
+      if (kind === 'ka') { q0 = `${k} × ${a}`; right = `${k}${a}`; wrongs = [`${a}${k}`, `${k} + ${a}`, `${a}/${k}`]; why = `A number times a letter is written with no × sign and the NUMBER first: ${k} × ${a} = ${k}${a}.`; }
+      else if (kind === 'ak') { q0 = `${a} × ${k}`; right = `${k}${a}`; wrongs = [`${a}${k}`, `${a} + ${k}`, `${a}/${k}`]; why = `Multiplying works in either order, and the number is always written in front of the letter: ${a} × ${k} = ${k}${a}, never ${a}${k}.`; }
+      else if (kind === 'aa') { q0 = `${a} × ${a}`; right = `${a}²`; wrongs = [`2${a}`, `${a} + ${a}`, `${a} + 2`]; why = `A letter times itself is a power: ${a} × ${a} = ${a}². It is NOT 2${a}: 2${a} means ${a} + ${a}. Try ${a} = 5: 5 × 5 = 25, but 2 × 5 = 10.`; }
+      else if (kind === 'sum') { q0 = `${a} + ${a} + ${a}`; right = `3${a}`; wrongs = [`${a}³`, `${a}${a}${a}`, `3 + ${a}`]; why = `Three lots of ${a} ADDED is 3 × ${a} = 3${a}. ${a}³ would be ${a} × ${a} × ${a}, which is a different thing. Try ${a} = 2: 2 + 2 + 2 = 6, but 2³ = 8.`; }
+      else if (kind === 'ab') { q0 = `${p} × ${q}`; right = `${p}${q}`; wrongs = [`${p} + ${q}`, `2${p}${q}`, `${p}/${q}`]; why = `Two letters multiplied are written side by side, in alphabetical order: ${p} × ${q} = ${p}${q}.`; }
+      else if (kind === 'div') { q0 = `${a} ÷ ${k}`; right = `${a}/${k}`; wrongs = [`${k}/${a}`, `${k}${a}`, `${a} − ${k}`]; why = `Division is written as a fraction, with the thing being divided on TOP: ${a} ÷ ${k} = ${a}/${k}.`; }
+      else { q0 = `${a} × ${a} × ${a}`; right = `${a}³`; wrongs = [`3${a}`, `${a} + 3`, `3${a}³`]; why = `Three ${a}'s MULTIPLIED is ${a}³. (Three ${a}'s added would be 3${a}.)`; }
+      lines = [`${q0}`, `= ${right}`];
+    } else {
+      const kind = pick(['kab', 'kamb', 'kama', 'aka']);
+      if (kind === 'kab') { q0 = `${k} × ${p} × ${q}`; right = `${k}${p}${q}`; wrongs = [`${k} + ${p}${q}`, `${p}${q}${k}`, `${k}${p} + ${q}`]; why = `Everything is multiplied, so everything is written side by side: the number first, then the letters in alphabetical order.`; lines = [q0, `= ${right}`]; }
+      else if (kind === 'aka') { q0 = `${a} × ${k} × ${a}`; right = `${k}${a}²`; wrongs = [`${k * 2}${a}`, `2${a}${k}`, `${k}${a}`]; why = `Put the number in front and pair the letters: ${a} × ${a} = ${a}², so ${a} × ${k} × ${a} = ${k}${a}².`; lines = [q0, `= ${k} × ${a} × ${a}`, `= ${right}`]; }
+      else {
+        const same = kind === 'kama', L1 = same ? a : p, L2 = same ? a : q, letters = same ? `${a}²` : `${p}${q}`;
+        q0 = `${k}${L1} × ${m}${L2}`; right = `${k * m}${letters}`;
+        steps = [
+          nStep({ key: 'num', prompt: `${q0} means ${k} × ${L1} × ${m} × ${L2}. Multiply the NUMBERS first: ${k} × ${m} = ?`, answer: k * m, wrongs: [k + m, k * m + m, k * m - k], expr: `${k} × ${m}`,
+            hint: `${k} × ${m} = ${k * m}.`, why: `In a product the order does not matter, so the numbers can be brought together and the letters brought together. The numbers are MULTIPLIED: adding them (${k + m}) is the usual slip, and it belongs to collecting like terms, not to this.`, resultText: `numbers: ${k * m}` }),
+          sStep({ key: 'let', prompt: `Now the LETTERS: ${L1} × ${L2} = ?`, answer: letters, wrongs: same ? [`2${a}`, a, `${a} + ${a}`] : [`${p} + ${q}`, `${p}²`, `2${p}${q}`],
+            hint: same ? `${a} × ${a} = ${a}².` : `${p} × ${q} = ${p}${q}.`, why: same ? `A letter times itself is a square: ${a} × ${a} = ${a}², not 2${a}.` : `Different letters multiplied are written side by side.`, resultText: `letters: ${letters}` }),
+          sStep({ key: 'ans', prompt: `Put the number in front of the letters.`, answer: right, wrongs: [`${k + m}${letters}`, same ? `${k * m}${a}` : `${k * m}${p} + ${q}`, `${letters}${k * m}`],
+            hint: `${k * m} and ${letters} make ${right}.`, why: `The finished term is one number followed by the letters, with no × signs left.`, resultText: right }),
+        ];
+        lines = [q0, `= ${k} × ${m} × ${L1} × ${L2}`, `= ${right}`];
+      }
+    }
+    if (!steps) steps = [sStep({ key: 'ans', prompt: `Write ${q0} in proper algebra notation.`, answer: right, wrongs, hint: why, why })];
+    return finish(`pr:${lv}:${q0}`, `Simplify  ${q0}`, right, steps, lines);
+  }
+
+  // ---- an expression from a sentence (textbook 10.1, Exercise 1)
+  const NAMES = ['Sara', 'Omar', 'Lina', 'Yusuf', 'Maya', 'Adam', 'Noor', 'Zayd'];
+  const THINGS = [['c', 'carrots'], ['p', 'plants'], ['s', 'stickers'], ['m', 'marbles'], ['b', 'books'], ['d', 'daffodils'], ['t', 'tokens']];
+  const WORD_KINDS = ['more', 'fewer', 'gets', 'loses', 'twice', 'half', 'times', 'revmore', 'revhalf', 'rule', 'pay'];
+  function algWords(kind) {
+    const kd = kind || pick(WORD_KINDS), [A, B] = shuffle(NAMES.slice()).slice(0, 2), [l, th] = pick(THINGS), k = rand(3, 12), c = rand(2, 9);
+    let text, right, wrongs, why;
+    if (kd === 'more') { text = `${A} has ${l} ${th}. ${B} has ${k} more ${th} than ${A}. Write an expression for the number of ${th} ${B} has.`; right = `${l} + ${k}`; wrongs = [`${k}${l}`, `${l} − ${k}`, `${k} − ${l}`]; why = `“${k} more than” means add ${k} to what ${A} has: ${l} + ${k}. (${k}${l} would be ${k} TIMES as many.)`; }
+    else if (kd === 'fewer') { text = `${A} has ${l} ${th}. ${B} has ${k} fewer ${th} than ${A}. Write an expression for the number of ${th} ${B} has.`; right = `${l} − ${k}`; wrongs = [`${k} − ${l}`, `${l} + ${k}`, `${l}/${k}`]; why = `“${k} fewer than ${A}” starts from ${A}'s ${l} and takes ${k} away: ${l} − ${k}. The order matters: ${k} − ${l} is a different number.`; }
+    else if (kd === 'gets') { text = `${A} has ${l} ${th}. ${B} gives ${A} ${k} more. Write an expression for the number of ${th} ${A} has now.`; right = `${l} + ${k}`; wrongs = [`${k}${l}`, `${l} − ${k}`, `${l}/${k}`]; why = `${A} starts with ${l} and gains ${k}: ${l} + ${k}.`; }
+    else if (kd === 'loses') { text = `${A} has ${l} ${th}. ${B} takes ${k} of them. Write an expression for the number of ${th} ${A} has now.`; right = `${l} − ${k}`; wrongs = [`${k} − ${l}`, `${l} + ${k}`, `${k}${l}`]; why = `${A} starts with ${l} and loses ${k}: ${l} − ${k}.`; }
+    else if (kd === 'twice') { text = `${A} owns ${l} ${th}. ${B} owns twice as many ${th} as ${A}. Write an expression for the number ${B} owns.`; right = `2${l}`; wrongs = [`${l} + 2`, `${l}²`, `${l}/2`]; why = `“Twice as many” means 2 times: 2 × ${l} = 2${l}. (${l}² would be ${l} × ${l}.)`; }
+    else if (kd === 'half') { text = `${A} has ${l} ${th}. ${A} gives half of them to ${B}. Write an expression for the number ${A} gives away.`; right = `${l}/2`; wrongs = [`2${l}`, `${l} − 2`, `2/${l}`]; why = `Half of something is that thing divided by 2, and a division is written as a fraction: ${l}/2.`; }
+    else if (kd === 'times') { text = `A box holds ${l} ${th}. Write an expression for the number of ${th} in ${k} boxes.`; right = `${k}${l}`; wrongs = [`${l} + ${k}`, `${l}/${k}`, `${l}${k}`]; why = `${k} boxes of ${l} each is ${k} × ${l}, written ${k}${l} with the number in front.`; }
+    else if (kd === 'revmore') { text = `${A} has ${k} ${th}, which is ${l} more than ${B} has. Write an expression for the number of ${th} ${B} has.`; right = `${k} − ${l}`; wrongs = [`${k} + ${l}`, `${l} − ${k}`, `${k}${l}`]; why = `Read it slowly: ${A} is the one with MORE. So ${B} has ${l} fewer than ${A}'s ${k}: ${k} − ${l}. The word “more” is in the sentence, but the answer is a subtraction.`; }
+    else if (kd === 'revhalf') { text = `${A} spends ${l} minutes on homework, which is half as long as ${B} spends. Write an expression for the number of minutes ${B} spends.`; right = `2${l}`; wrongs = [`${l}/2`, `${l} + 2`, `${l} − 2`]; why = `${A}'s time is HALF of ${B}'s, so ${B}'s time is double ${A}'s: 2${l}. The word “half” is in the sentence, but the answer is a doubling.`; }
+    else if (kd === 'rule') { text = `${A} plants ${l} bulbs. To find the number of flowers to expect, multiply the number of bulbs by ${c} and then add ${k}. Write an expression for the number of flowers.`; right = `${c}${l} + ${k}`; wrongs = [`${c}(${l} + ${k})`, `${k}${l} + ${c}`, `${l} + ${c + k}`]; why = `Follow the order of the instructions. Multiply by ${c} first: ${c}${l}. Then add ${k}: ${c}${l} + ${k}. Brackets, ${c}(${l} + ${k}), would mean the adding was done first.`; }
+    else { const h = 'h', F = rand(10, 30), r = rand(5, 12); text = `${A} has £${F}. ${A} then works for ${h} hours and is paid £${r} for each hour. Write an expression for the money, in pounds, that ${A} has now.`; right = `${r}${h} + ${F}`; wrongs = [`${F}${h} + ${r}`, `${r + F}${h}`, `${h} + ${r + F}`]; why = `£${r} for each of ${h} hours is ${r} × ${h} = ${r}${h}. The £${F} was there already, once, so it is added on: ${r}${h} + ${F}.`; }
+    return finish(`wd:${kd}:${text}`, text, right, [sStep({ key: 'expr', prompt: 'Which expression is it?', answer: right, wrongs, hint: why, why })], [`= ${right}`]);
+  }
+
+  // ============================================================ LI2: collecting like terms
+  // The five tiers are algebra1.js's. Two things change for Year 7, both in the last step:
+  //   · a one-term answer (9a) is CHOSEN, among the slips that really happen. Built from
+  //     cards it gave itself away, because the only useful card was the answer.
+  //   · a two-term answer joined by + is accepted in either order: 7x + 13p is as right
+  //     as 13p + 7x, and an exam must not mark it wrong.
+  function algCollect(tier) {
+    const p = T().collectLikeTerms(tier), last = p.steps[p.steps.length - 1], ans = String(p.answer), m = ans.match(/^(−?)(\d*)([a-z])$/);
+    let fin;
+    if (m) {
+      const l = m[3], c = (m[1] ? -1 : 1) * (m[2] ? +m[2] : 1), tm = (v) => (v === 1 ? l : v === -1 ? MI + l : n2(v) + l);
+      const coefs = (p.given.replace(/^Simplify\s+/, '').match(/[+−]?\s*\d*[a-z]/g) || []).map((t) => { const q = t.replace(/\s/g, '').match(/^([+−]?)(\d*)/); return (q[1] === MI ? -1 : 1) * (q[2] ? +q[2] : 1); });
+      const abs = coefs.reduce((a, b) => a + Math.abs(b), 0);
+      fin = sStep({ key: 'write', prompt: 'Write the simplified expression.', answer: ans, wrongs: [abs !== c ? tm(abs) : '', n2(c), `${ans}²`, tm(c + 1), tm(c - 1 || c + 2)].filter((w) => w && w !== ans),
+        hint: `Add up the numbers in front, signs included: ${ans}.`, why: `Every term is a number of ${l}'s, so they collapse into one term. The letter stays exactly as it is: no ${l}², and the ${l} does not disappear. A minus sign belongs to the term that follows it.`, resultText: ans });
+      fin.longWay = last.longWay;
+    } else {
+      const parts = ans.split(/\s+/), plusOnly = parts.every((x, i) => i % 2 === 0 || x === '+') && !ans.startsWith(MI), key = parts.filter((x, i) => i % 2 === 0).sort().join('|');
+      fin = Object.assign({}, last, { distractors: [...new Set([...(last.distractors || []), plusOnly ? MI : '+'])],
+        check: (raw) => {
+          const got = String(raw).replace(/\s+/g, ' ').trim(), g = got.split(' ');
+          if (got === ans) return { correct: true };
+          if (plusOnly && g.length === parts.length && g.every((x, i) => i % 2 === 0 || x === '+') && g.filter((x, i) => i % 2 === 0).sort().join('|') === key) return { correct: true };
+          if (parts.length === 3 && parts[1] === '+' && ans.startsWith(MI) && got === `${parts[2]} − ${parts[0].slice(1)}`) return { correct: true };   // −2x + 7b written 7b − 2x
+          return last.check(raw);
+        } });
+    }
+    fin.isAnswer = true;
+    return Object.assign({}, p, { subject: SUBJ, steps: [...p.steps.slice(0, -1), fin] });
+  }
+
+  // ============================================================ LI3: substitution
+  // one letter, one formula (Exercise 1, Q1 and Q4)
+  function subOne() {
+    const x = rand(2, 12), k = rand(2, 9), c = rand(1, 12), kind = pick(['x+k', 'x-k', 'k-x', 'kx', 'kx+c', 'kx-c', 'x/k']);
+    if (kind === 'kx' && x === 2 && k === 2) return subOne();          // 2 × 2 = 2 + 2 would make a wrong option right
+    const X = kind === 'x/k' ? x * k : kind === 'x-k' ? x + k : x, K = kind === 'k-x' ? x + k + rand(0, 6) : k;
+    const rhs = { 'x+k': `x + ${K}`, 'x-k': `x − ${K}`, 'k-x': `${K} − x`, kx: `${K}x`, 'kx+c': `${K}x + ${c}`, 'kx-c': `${K}x − ${c}`, 'x/k': `x/${K}` }[kind];
+    const given = `y = ${rhs}.  Find the value of y when x = ${X}.`;
+    if (kind === 'kx+c' || kind === 'kx-c') {
+      const t = K * X, y = kind === 'kx+c' ? t + c : t - c, op = kind === 'kx+c' ? '+' : MI;
+      return finish(`s1:${rhs}:${X}`, given, y, [
+        nStep({ key: 'mul', prompt: `${K}x means ${K} × x. Put ${X} in place of x: ${K} × ${X} = ?`, answer: t, wrongs: [K + X, K * 10 + X, t + K], expr: `${K} × ${X}`,
+          hint: `${K} × ${X} = ${t}.`, why: `Substituting means swapping the letter for its number. ${K}x is ${K} TIMES x, so it becomes ${K} × ${X}. It is not the two digits side by side (${K}${X}).`, resultText: `${K}x = ${t}` }),
+        nStep({ key: 'ans', prompt: `Now finish: ${t} ${op} ${c} = ?`, answer: y, wrongs: [kind === 'kx+c' ? t - c : t + c, K * (X + c), y + K], expr: `${t} ${op} ${c}`,
+          hint: `${t} ${op} ${c} = ${y}.`, why: `Multiplying comes before adding and subtracting, so the ${K} × ${X} was done first and the ${c} is dealt with last.`, resultText: `y = ${y}` }),
+      ], [`y = ${rhs}`, `= ${K} × ${X} ${op} ${c}`, `= ${t} ${op} ${c}`, `= ${y}`]);
+    }
+    const y = { 'x+k': X + K, 'x-k': X - K, 'k-x': K - X, kx: K * X, 'x/k': X / K }[kind];
+    const shown = { 'x+k': `${X} + ${K}`, 'x-k': `${X} − ${K}`, 'k-x': `${K} − ${X}`, kx: `${K} × ${X}`, 'x/k': `${X} ÷ ${K}` }[kind];
+    // a wrong way of putting the number in must not happen to give the right value (4 − 2 and 4 ÷ 2)
+    if ([X * K, X + K, X - K, K - X, X * (K + 1)].filter((w) => w === y).length > (kind === 'x/k' ? 0 : 1)) return subOne();
+    const trap = { 'x+k': X * K, 'x-k': K - X, 'k-x': X - K, kx: K + X, 'x/k': X * K }[kind];
+    return finish(`s1:${rhs}:${X}`, given, y, [
+      sStep({ key: 'put', prompt: `Put ${X} in place of x. What does ${rhs} become?`, answer: shown, wrongs: [{ 'x+k': `${X} × ${K}`, 'x-k': `${K} − ${X}`, 'k-x': `${X} − ${K}`, kx: `${K} + ${X}`, 'x/k': `${K} ÷ ${X}` }[kind], { kx: `${K}${X}`, 'x/k': `${X} − ${K}` }[kind] || `${X}${K}`, `${X} × ${K + 1}`],
+        hint: `${rhs} with x = ${X} is ${shown}.`, why: kind === 'kx' ? `${K}x means ${K} × x. With x = ${X} that is ${K} × ${X}, not the digits ${K} and ${X} written side by side.` : kind === 'x/k' ? `x/${K} means x ÷ ${K}: the top of the fraction is divided by the bottom.` : `Only the letter changes. Everything else in the expression, and its order, stays exactly as it was.`, resultText: shown }),
+      nStep({ key: 'ans', prompt: `${shown} = ?`, answer: y, wrongs: [trap, y + 1, y - 1], expr: shown, hint: `${shown} = ${y}.`, why: `Once the letter has gone, what is left is ordinary arithmetic.`, resultText: `y = ${y}` }),
+    ], [`y = ${rhs}`, `= ${shown}`, `= ${y}`]);
+  }
+
+  // the power belongs to ONE letter (Exercise 1, Q7)
+  function subPowers() {
+    const m = rand(2, 6), n = rand(2, 5), kind = pick(['mn2', 'm-n2', 'km2', 'n2+n', 'm(m-n)', 'm2+n2']);
+    const head = `If m = ${m} and n = ${n}, find the value of  `;
+    if (kind === 'm(m-n)') {
+      const M2 = n + rand(1, 5), d = M2 - n, v = M2 * d;
+      return finish(`sp:m(m-n):${M2},${n}`, `If m = ${M2} and n = ${n}, find the value of  m(m − n)`, v, [
+        nStep({ key: 'br', prompt: `Brackets first. m − n = ${M2} − ${n} = ?`, answer: d, wrongs: [M2 + n, M2 * n], expr: `${M2} − ${n}`, hint: `${M2} − ${n} = ${d}.`, why: `BIDMAS still rules when letters turn into numbers: the bracket is worked out before anything outside it.`, resultText: `(m − n) = ${d}` }),
+        nStep({ key: 'ans', prompt: `m(m − n) means m × (m − n). So ${M2} × ${d} = ?`, answer: v, wrongs: [M2 + d, M2 * M2 - n, v + M2], expr: `${M2} × ${d}`, hint: `${M2} × ${d} = ${v}.`, why: `A letter written against a bracket multiplies the bracket. A different order, ${M2} × ${M2} − ${n} = ${M2 * M2 - n}, gives a different answer: the bracket is there to say “subtract first”.`, resultText: `m(m − n) = ${v}` }),
+      ], [`m(m − n)`, `= ${M2} × (${M2} − ${n})`, `= ${M2} × ${d}`, `= ${v}`]);
+    }
+    const sqL = kind === 'km2' || kind === 'm2+n2' ? 'm' : 'n', sqV = sqL === 'm' ? m : n, sq = sqV * sqV;
+    const s1 = (extra) => nStep({ key: 'sq', prompt: `Powers first. ${sqL}² = ${sqV} × ${sqV} = ?`, answer: sq, wrongs: [sqV * 2, sq + sqV, sqV + 2], expr: `${sqV} × ${sqV}`, hint: `${sqV} × ${sqV} = ${sq}.`,
+      why: `${sqL}² means ${sqL} × ${sqL}, not ${sqL} × 2. ${extra}`, resultText: `${sqL}² = ${sq}` });
+    if (kind === 'mn2') {
+      const v = m * sq;
+      return finish(`sp:mn2:${m},${n}`, head + 'mn²', v, [s1(`In mn² the little 2 sits on the n only, so only n is squared.`),
+        nStep({ key: 'ans', prompt: `mn² means m × n². So ${m} × ${sq} = ?`, answer: v, wrongs: [(m * n) * (m * n), m * n * 2, m + sq], expr: `${m} × ${sq}`, hint: `${m} × ${sq} = ${v}.`, why: `Squaring the whole of mn would give ${(m * n) * (m * n)}: that is (mn)², with brackets. Without brackets the power touches only the letter it is written on.`, resultText: `mn² = ${v}` })],
+      ['mn²', `= ${m} × ${n}²`, `= ${m} × ${sq}`, `= ${v}`]);
+    }
+    if (kind === 'm-n2') {
+      const M2 = sq + rand(1, 9), v = M2 - sq;
+      return finish(`sp:m-n2:${M2},${n}`, `If m = ${M2} and n = ${n}, find the value of  m − n²`, v, [s1(`The power is done before the subtraction.`),
+        nStep({ key: 'ans', prompt: `Now m − n² = ${M2} − ${sq} = ?`, answer: v, wrongs: [(M2 - n) * (M2 - n), M2 - 2 * n, M2 + sq], expr: `${M2} − ${sq}`, hint: `${M2} − ${sq} = ${v}.`, why: `Subtracting first and squaring afterwards would be (m − n)², a different expression. Powers come before subtraction.`, resultText: `m − n² = ${v}` })],
+      ['m − n²', `= ${M2} − ${n}²`, `= ${M2} − ${sq}`, `= ${v}`]);
+    }
+    if (kind === 'km2') {
+      const k = rand(2, 5), v = k * sq;
+      return finish(`sp:km2:${k},${m}`, `If m = ${m}, find the value of  ${k}m²`, v, [s1(`In ${k}m² the power sits on the m only: the ${k} is not squared.`),
+        nStep({ key: 'ans', prompt: `${k}m² means ${k} × m². So ${k} × ${sq} = ?`, answer: v, wrongs: [(k * m) * (k * m), k * m * 2, k + sq], expr: `${k} × ${sq}`, hint: `${k} × ${sq} = ${v}.`, why: `Multiplying first and squaring afterwards gives (${k} × ${m})² = ${(k * m) * (k * m)}, which is (${k}m)². Powers before multiplying.`, resultText: `${k}m² = ${v}` })],
+      [`${k}m²`, `= ${k} × ${m}²`, `= ${k} × ${sq}`, `= ${v}`]);
+    }
+    if (kind === 'n2+n') {
+      const v = sq + n;
+      return finish(`sp:n2+n:${n}`, `If n = ${n}, find the value of  n² + n`, v, [s1(`n² and n are different terms: one is squared, the other is not.`),
+        nStep({ key: 'ans', prompt: `n² + n = ${sq} + ${n} = ?`, answer: v, wrongs: [sq * n, 3 * n, sq + sq], expr: `${sq} + ${n}`, hint: `${sq} + ${n} = ${v}.`, why: `Each n is replaced by ${n}. The first one is squared and the second is not.`, resultText: `n² + n = ${v}` })],
+      ['n² + n', `= ${n}² + ${n}`, `= ${sq} + ${n}`, `= ${v}`]);
+    }
+    const nsq = n * n, v = sq + nsq;
+    return finish(`sp:m2+n2:${m},${n}`, head + 'm² + n²', v, [s1(`Each letter is squared on its own.`),
+      nStep({ key: 'sq2', prompt: `And n² = ${n} × ${n} = ?`, answer: nsq, wrongs: [n * 2, nsq + n], expr: `${n} × ${n}`, hint: `${n} × ${n} = ${nsq}.`, why: `Same again for the second letter: n² is n × n.`, resultText: `n² = ${nsq}` }),
+      nStep({ key: 'ans', prompt: `m² + n² = ${sq} + ${nsq} = ?`, answer: v, wrongs: [(m + n) * (m + n), 2 * (m + n), v + m], expr: `${sq} + ${nsq}`, hint: `${sq} + ${nsq} = ${v}.`, why: `Adding first and squaring afterwards, (m + n)² = ${(m + n) * (m + n)}, is not the same thing. Square each one, then add.`, resultText: `m² + n² = ${v}` })],
+    ['m² + n²', `= ${m}² + ${n}²`, `= ${sq} + ${nsq}`, `= ${v}`]);
+  }
+
+  // real formulas (Exercise 1, Q5, Q8, Q15, Q18, Q19)
+  function subFormula(kind) {
+    const kd = kind || pick(['v', 'v', 'A', 'P', 'S', 'f', 's']);
+    if (kd === 'v') {
+      const u = rand(2, 15), a = rand(2, 9), t = rand(2, 9), at = a * t, v = u + at;
+      return finish(`sf:v:${u},${a},${t}`, `Use the formula v = u + at to find v when u = ${u}, a = ${a} and t = ${t}.`, v, [
+        nStep({ key: 'at', prompt: `at means a × t. Do the multiplying first: ${a} × ${t} = ?`, answer: at, wrongs: [a + t, (u + a) * t, at + a], expr: `${a} × ${t}`, hint: `${a} × ${t} = ${at}.`, why: `Two letters side by side are multiplied, and multiplying comes before adding. Adding u and a first, then multiplying, gives ${(u + a) * t}: wrong, because there are no brackets asking for it.`, resultText: `at = ${at}` }),
+        nStep({ key: 'ans', prompt: `Now v = u + at = ${u} + ${at} = ?`, answer: v, wrongs: [(u + a) * t, u * at, v + a], expr: `${u} + ${at}`, hint: `${u} + ${at} = ${v}.`, why: `Each letter has been swapped for its own number, and the sum is finished in BIDMAS order.`, resultText: `v = ${v}` }),
+      ], ['v = u + at', `= ${u} + ${a} × ${t}`, `= ${u} + ${at}`, `= ${v}`]);
+    }
+    if (kd === 'A') {
+      const b = rand(3, 12), h = 2 * rand(2, 6), bh = b * h, A = bh / 2;
+      return finish(`sf:A:${b},${h}`, `Use the formula A = ½bh to find the area A of a triangle with base b = ${b} and height h = ${h}.`, A, [
+        nStep({ key: 'bh', prompt: `bh means b × h: ${b} × ${h} = ?`, answer: bh, wrongs: [b + h, bh + b, bh / 2], expr: `${b} × ${h}`, hint: `${b} × ${h} = ${bh}.`, why: `½bh is three things multiplied: ½ × b × h. They can be done in any order, and b × h first keeps the numbers whole.`, resultText: `bh = ${bh}` }),
+        nStep({ key: 'ans', prompt: `Now the ½: half of ${bh} = ?`, answer: A, wrongs: [bh * 2, bh, A + b], expr: `${bh} ÷ 2`, hint: `${bh} ÷ 2 = ${A}.`, why: `Multiplying by ½ is the same as dividing by 2.`, resultText: `A = ${A}` }),
+      ], ['A = ½bh', `= ½ × ${b} × ${h}`, `= ½ × ${bh}`, `= ${A}`]);
+    }
+    if (kd === 'P') {
+      const l = rand(4, 15), w = rand(2, 9), s = l + w, P = 2 * s;
+      return finish(`sf:P:${l},${w}`, `Use the formula P = 2(l + w) to find P when l = ${l} and w = ${w}.`, P, [
+        nStep({ key: 'br', prompt: `Brackets first: l + w = ${l} + ${w} = ?`, answer: s, wrongs: [l * w, 2 * l + w, s + 2], expr: `${l} + ${w}`, hint: `${l} + ${w} = ${s}.`, why: `The bracket is worked out before the 2 outside it multiplies anything.`, resultText: `(l + w) = ${s}` }),
+        nStep({ key: 'ans', prompt: `2(l + w) means 2 × the bracket: 2 × ${s} = ?`, answer: P, wrongs: [2 * l + w, s + 2, l * w], expr: `2 × ${s}`, hint: `2 × ${s} = ${P}.`, why: `A number against a bracket multiplies ALL of it. Doubling only the l gives ${2 * l + w}, which is the mistake the bracket is there to prevent.`, resultText: `P = ${P}` }),
+      ], ['P = 2(l + w)', `= 2 × (${l} + ${w})`, `= 2 × ${s}`, `= ${P}`]);
+    }
+    if (kd === 'S') {
+      const n = pick([4, 5, 6, 7, 8, 9, 10, 12, 20]), n1 = n + 1, pr = n * n1, S = pr / 2;
+      return finish(`sf:S:${n}`, `The sum of the whole numbers from 1 to n is given by the formula S = ½n(n + 1). Find S when n = ${n}.`, S, [
+        nStep({ key: 'br', prompt: `Brackets first: n + 1 = ${n} + 1 = ?`, answer: n1, wrongs: [n, n * 2, n + 2], expr: `${n} + 1`, hint: `${n} + 1 = ${n1}.`, why: `The bracket comes first, even when it is as small as this one.`, resultText: `(n + 1) = ${n1}` }),
+        nStep({ key: 'pr', prompt: `n(n + 1) means n × the bracket: ${n} × ${n1} = ?`, answer: pr, wrongs: [n + n1, n * n + 1, pr + n], expr: `${n} × ${n1}`, hint: `${n} × ${n1} = ${pr}.`, why: `The letter against the bracket multiplies it.`, resultText: `n(n + 1) = ${pr}` }),
+        nStep({ key: 'ans', prompt: `Finally the ½: half of ${pr} = ?`, answer: S, wrongs: [pr * 2, pr, S + n], expr: `${pr} ÷ 2`, hint: `${pr} ÷ 2 = ${S}.`, why: `Multiplying by ½ halves it. (Check with a small one: 1 + 2 + 3 + 4 = 10, and ½ × 4 × 5 = 10.)`, resultText: `S = ${S}` }),
+      ], ['S = ½n(n + 1)', `= ½ × ${n} × (${n} + 1)`, `= ½ × ${n} × ${n1}`, `= ½ × ${pr}`, `= ${S}`]);
+    }
+    if (kd === 'f') {
+      const c = pick([5, 10, 15, 20, 25, 30, 35, 40, 100]), t = 1.8 * c, tt = Math.round(t), f = tt + 32;
+      return finish(`sf:f:${c}`, `The formula f = 1.8c + 32 changes a temperature in degrees Celsius (c) into degrees Fahrenheit (f). Find f when c = ${c}.`, f, [
+        nStep({ key: 'mul', prompt: `1.8c means 1.8 × c. So 1.8 × ${c} = ?  (18 × ${c} = ${18 * c}, then ÷ 10)`, answer: tt, wrongs: [18 * c, tt + 32, c + 2], expr: `1.8 × ${c}`, hint: `18 × ${c} = ${18 * c}, and ${18 * c} ÷ 10 = ${tt}.`, why: `The number in front of the letter multiplies it, decimal or not. Without a calculator, work out 18 × ${c} and divide by 10.`, resultText: `1.8c = ${tt}` }),
+        nStep({ key: 'ans', prompt: `Now add the 32: ${tt} + 32 = ?`, answer: f, wrongs: [Math.round(1.8 * (c + 32)), tt - 32, f + 10], expr: `${tt} + 32`, hint: `${tt} + 32 = ${f}.`, why: `Multiply before you add. Adding 32 to the ${c} first would be 1.8(c + 32), a different formula.`, resultText: `f = ${f}` }),
+      ], ['f = 1.8c + 32', `= 1.8 × ${c} + 32`, `= ${tt} + 32`, `= ${f}`]);
+    }
+    const u = rand(2, 9), a = 2 * rand(1, 4), t = rand(2, 5), ut = u * t, t2 = t * t, half = a * t2 / 2, s = ut + half;
+    return finish(`sf:s:${u},${a},${t}`, `Use the formula s = ut + ½at² to find s when u = ${u}, a = ${a} and t = ${t}.`, s, [
+      nStep({ key: 'ut', prompt: `Take it one term at a time. ut = ${u} × ${t} = ?`, answer: ut, wrongs: [u + t, ut + u], expr: `${u} × ${t}`, hint: `${u} × ${t} = ${ut}.`, why: `The formula has two terms joined by a +. Each is worked out on its own, and they are added at the very end.`, resultText: `ut = ${ut}` }),
+      nStep({ key: 'sq', prompt: `In the second term, the power first: t² = ${t} × ${t} = ?`, answer: t2, wrongs: [t * 2, t2 + t], expr: `${t} × ${t}`, hint: `${t} × ${t} = ${t2}.`, why: `Only the t is squared. The a and the ½ are not.`, resultText: `t² = ${t2}` }),
+      nStep({ key: 'half', prompt: `½at² = ½ × ${a} × ${t2}. Half of ${a} is ${a / 2}, so ${a / 2} × ${t2} = ?`, answer: half, wrongs: [a * t2, half + t2, (a * t) * (a * t) / 2], expr: `${a / 2} × ${t2}`, hint: `${a / 2} × ${t2} = ${half}.`, why: `Three numbers multiplied can be taken in any order, and halving the ${a} first keeps it easy.`, resultText: `½at² = ${half}` }),
+      nStep({ key: 'ans', prompt: `Add the two terms: ${ut} + ${half} = ?`, answer: s, wrongs: [ut * half, s + t, s - u], expr: `${ut} + ${half}`, hint: `${ut} + ${half} = ${s}.`, why: `Adding comes last, after every power and every multiplication.`, resultText: `s = ${s}` }),
+    ], ['s = ut + ½at²', `= ${u} × ${t} + ½ × ${a} × ${t}²`, `= ${ut} + ½ × ${a} × ${t2}`, `= ${ut} + ${half}`, `= ${s}`]);
+  }
+
+  // ============================================================ ten guided problems
+  function pTotal() {
+    const [A, B] = shuffle(NAMES.slice()).slice(0, 2), [l, th] = pick(THINGS), k = pick([2, 3, 4]), word = { 2: 'twice', 3: 'three times', 4: 'four times' }[k];
+    return finish(`ap:tot:${k}:${l}`, `${A} owns ${l} ${th}. ${B} owns ${word} as many ${th} as ${A}. Write an expression, in its simplest form, for the number of ${th} they own in total.`, `${k + 1}${l}`, [
+      sStep({ key: 'b', prompt: `Start with ${B}. “${word[0].toUpperCase() + word.slice(1)} as many as ${A}” is…`, answer: `${k}${l}`, wrongs: [`${l} + ${k}`, `${l}/${k}`, k === 2 ? `${l}²` : `${l}³`], hint: `${k} × ${l} = ${k}${l}.`, why: `${word[0].toUpperCase() + word.slice(1)} as many means multiply by ${k}.`, resultText: `${B} owns ${k}${l}` }),
+      sStep({ key: 'ans', prompt: `In total: ${l} + ${k}${l}. Collect the like terms.`, answer: `${k + 1}${l}`, wrongs: [`${k}${l}²`, `${k}${l}`, `${k + 1}${l}²`], hint: `${l} is 1${l}. 1${l} + ${k}${l} = ${k + 1}${l}.`, why: `A letter on its own is ONE of that letter: ${l} = 1${l}. One lot and ${k} lots make ${k + 1} lots. The letter itself does not change, so there is no ${l}².`, resultText: `${k + 1}${l}` }),
+    ], [`total = ${l} + ${k}${l}`, `= ${k + 1}${l}`], 'The answer is an expression.');
+  }
+  function pGive() {
+    const [A, B] = shuffle(NAMES.slice()).slice(0, 2), [l, th] = pick(THINGS), g = rand(2, 6);
+    return finish(`ap:give:${g}:${l}`, `${A} owns ${l} ${th} and ${B} owns twice as many as ${A}. They EACH give away ${g} ${th}. Write an expression, in its simplest form, for the number of ${th} they now own in total.`, `3${l} − ${2 * g}`, [
+      sStep({ key: 'a', prompt: `${A} had ${l} and gives away ${g}. ${A} now has…`, answer: `${l} − ${g}`, wrongs: [`${g} − ${l}`, `${l} + ${g}`, `${g}${l}`], hint: `${l} − ${g}.`, why: `Giving away is a subtraction from what ${A} had.`, resultText: `${A}: ${l} − ${g}` }),
+      sStep({ key: 'b', prompt: `${B} had twice as many, 2${l}, and also gives away ${g}. ${B} now has…`, answer: `2${l} − ${g}`, wrongs: [`2${l} − ${2 * g}`, `${l} − ${g}`, `2${l} + ${g}`], hint: `2${l} − ${g}.`, why: `${B} gives away ${g}, the same number as ${A}, not twice as many.`, resultText: `${B}: 2${l} − ${g}` }),
+      sStep({ key: 'ans', prompt: `Total: ${l} − ${g} + 2${l} − ${g}. Collect the like terms.`, answer: `3${l} − ${2 * g}`, wrongs: [`3${l} − ${g}`, `3${l}`, `2${l} − ${2 * g}`, `3${l} + ${2 * g}`], hint: `Letters: ${l} + 2${l} = 3${l}. Numbers: −${g} − ${g} = −${2 * g}.`, why: `The letter terms go together and the plain numbers go together. ${g} is taken away twice, so ${2 * g} is taken away altogether.`, resultText: `3${l} − ${2 * g}` }),
+    ], [`${A}: ${l} − ${g}    ${B}: 2${l} − ${g}`, `total = ${l} − ${g} + 2${l} − ${g}`, `= 3${l} − ${2 * g}`], 'The answer is an expression.');
+  }
+  const HIRE = [['hire a boat', 'hour', 'h'], ['hire a bike', 'hour', 'h'], ['park a car', 'hour', 'h'], ['ride in a taxi', 'kilometre', 'k'], ['rent a bouncy castle', 'hour', 'h']];
+  const hireSteps = (r, F, l, unit) => [
+    sStep({ key: 'var', prompt: `£${r} for EACH ${unit}. What do ${l} ${unit}s cost, in pounds?`, answer: `${r}${l}`, wrongs: [`${r} + ${l}`, `${l}/${r}`, `${l}${r}`], hint: `${r} × ${l} = ${r}${l}.`, why: `The same £${r} is paid ${l} times over, so it is ${r} × ${l}, written ${r}${l}.`, resultText: `${l} ${unit}s cost ${r}${l}` }),
+    sStep({ key: 'form', prompt: `The fixed charge of £${F} is paid once, whatever ${l} is. Which formula gives the total cost C?`, answer: `C = ${r}${l} + ${F}`, wrongs: [`C = ${F}${l} + ${r}`, `C = ${r + F}${l}`, `C = ${r}${l}`, `C = ${l} + ${r + F}`], hint: `C = ${r}${l} + ${F}.`, why: `Only the hourly part grows with ${l}. The £${F} is added once. ${r + F}${l} would charge the fixed fee again for every ${unit}.`, resultText: `C = ${r}${l} + ${F}` }),
+  ];
+  function pFormulaWrite() {
+    const [what, unit, l] = pick(HIRE), r = rand(3, 9), F = 5 * rand(2, 6);
+    return finish(`ap:fw:${r},${F},${l}`, `It costs £${r} for each ${unit} to ${what}, plus a fixed charge of £${F}. Write a formula for the total cost in pounds, C, for ${l} ${unit}s.`, `C = ${r}${l} + ${F}`,
+      hireSteps(r, F, l, unit), [`cost of ${l} ${unit}s = ${r}${l}`, `C = ${r}${l} + ${F}`], 'The answer is a formula: it starts “C =”.');
+  }
+  function pFormulaUse() {
+    const [what, unit, l] = pick(HIRE), r = rand(3, 9), F = 5 * rand(2, 6), H = rand(3, 9), t = r * H, C = t + F;
+    return finish(`ap:fu:${r},${F},${H}`, `It costs £${r} for each ${unit} to ${what}, plus a fixed charge of £${F}. Find the total cost, in pounds, for ${H} ${unit}s.`, C, [
+      ...hireSteps(r, F, l, unit),
+      nStep({ key: 'mul', prompt: `Now use it with ${l} = ${H}. ${r}${l} = ${r} × ${H} = ?`, answer: t, wrongs: [r + H, (r + F) * H, t + r], expr: `${r} × ${H}`, hint: `${r} × ${H} = ${t}.`, why: `Substitute the number of ${unit}s for the letter.`, resultText: `${r}${l} = ${t}` }),
+      nStep({ key: 'ans', prompt: `C = ${t} + ${F} = ?`, answer: C, wrongs: [(r + F) * H, t, C + r], expr: `${t} + ${F}`, hint: `${t} + ${F} = ${C}.`, why: `The fixed charge is added once at the end.`, resultText: `C = £${C}` }),
+    ], [`C = ${r}${l} + ${F}`, `= ${r} × ${H} + ${F}`, `= ${t} + ${F}`, `= ${C}`], 'Answer in pounds.');
+  }
+  function pTriPerim() {
+    const a = rand(1, 7), k = pick([2, 3]);
+    return finish(`ap:tri:${a},${k}`, `The three sides of a triangle are x cm, (x + ${a}) cm and ${k}x cm. Write an expression, in its simplest form, for the perimeter of the triangle.`, `${k + 2}x + ${a}`, [
+      sStep({ key: 'what', prompt: 'How do you find a perimeter?', answer: 'Add all the sides', wrongs: ['Multiply all the sides', 'Add two sides and double', 'Multiply the base by the height'], hint: 'The perimeter is the distance all the way round: add every side.', why: 'Perimeter means the total length of the edge. Multiplying sides belongs to area.', resultText: `x + (x + ${a}) + ${k}x` }),
+      nStep({ key: 'xs', prompt: `x + x + ${a} + ${k}x. Count the x-terms: 1 + 1 + ${k} = ?`, answer: k + 2, wrongs: [k, k + 1, 2 * k], expr: `1 + 1 + ${k}`, hint: `1 + 1 + ${k} = ${k + 2}.`, why: `An x on its own is 1x. Only the x-terms are counted here: the ${a} is a plain number and stays out of it.`, resultText: `${k + 2}x` }),
+      sStep({ key: 'ans', prompt: 'Write the perimeter.', answer: `${k + 2}x + ${a}`, wrongs: [`${k + 2 + a}x`, `${k + 2}x`, `${k}x² + ${a}`, `${k + 1}x + ${a}`], hint: `${k + 2}x + ${a}.`, why: `${k + 2}x and ${a} are not like terms, so they cannot be joined into ${k + 2 + a}x. The expression stops here.`, resultText: `${k + 2}x + ${a}` }),
+    ], [`perimeter = x + (x + ${a}) + ${k}x`, `= ${k + 2}x + ${a}`], 'The answer is an expression.');
+  }
+  function pPerimSub() {
+    const k = rand(1, 6), v = rand(3, 9), t = 4 * v, P = t + 2 * k;
+    return finish(`ap:ps:${k},${v}`, `A rectangle is x cm long and (x + ${k}) cm wide. Find its perimeter, in cm, when x = ${v}.`, P, [
+      sStep({ key: 'expr', prompt: `First the expression. Two lengths and two widths: x + x + (x + ${k}) + (x + ${k}) = ?`, answer: `4x + ${2 * k}`, wrongs: [`4x + ${k}`, `2x + ${k}`, `4x² + ${2 * k}`, `${4 + 2 * k}x`], hint: `Four x's and two ${k}'s: 4x + ${2 * k}.`, why: `There are two widths, so the ${k} is counted twice. Forgetting the second one (4x + ${k}) is the usual slip.`, resultText: `perimeter = 4x + ${2 * k}` }),
+      nStep({ key: 'mul', prompt: `Now put x = ${v}. 4x = 4 × ${v} = ?`, answer: t, wrongs: [4 + v, 40 + v, t + 4], expr: `4 × ${v}`, hint: `4 × ${v} = ${t}.`, why: `4x means 4 × x, so it becomes 4 × ${v}, not 4${v}.`, resultText: `4x = ${t}` }),
+      nStep({ key: 'ans', prompt: `${t} + ${2 * k} = ?`, answer: P, wrongs: [t + k, 4 * (v + 2 * k), P + 2], expr: `${t} + ${2 * k}`, hint: `${t} + ${2 * k} = ${P}.`, why: `Check it the long way: the sides are ${v}, ${v}, ${v + k} and ${v + k}, which add to ${P}.`, resultText: `perimeter = ${P} cm` }),
+    ], [`perimeter = 4x + ${2 * k}`, `= 4 × ${v} + ${2 * k}`, `= ${t} + ${2 * k}`, `= ${P}`], 'Answer in cm.');
+  }
+  function pRule() {
+    const c = rand(2, 6), k = rand(2, 9), b = rand(4, 12), t = c * b, v = t + k, A = pick(NAMES);
+    return finish(`ap:rule:${c},${k},${b}`, `To find the number of flowers to expect, multiply the number of bulbs by ${c} and then add ${k}. ${A} plants ${b} bulbs. How many flowers should ${A} expect?`, v, [
+      sStep({ key: 'expr', prompt: `Call the number of bulbs b. Which expression is the rule?`, answer: `${c}b + ${k}`, wrongs: [`${c}(b + ${k})`, `${k}b + ${c}`, `b + ${c + k}`], hint: `Multiply by ${c}: ${c}b. Then add ${k}: ${c}b + ${k}.`, why: `The rule multiplies first and adds second. Brackets would mean the adding came first.`, resultText: `flowers = ${c}b + ${k}` }),
+      nStep({ key: 'mul', prompt: `With b = ${b}: ${c} × ${b} = ?`, answer: t, wrongs: [c + b, c * (b + k), t + c], expr: `${c} × ${b}`, hint: `${c} × ${b} = ${t}.`, why: `Substitute ${b} for b and multiply first.`, resultText: `${c}b = ${t}` }),
+      nStep({ key: 'ans', prompt: `${t} + ${k} = ?`, answer: v, wrongs: [c * (b + k), t - k, v + c], expr: `${t} + ${k}`, hint: `${t} + ${k} = ${v}.`, why: `The adding is the last instruction in the rule, so it is the last thing done.`, resultText: `${v} flowers` }),
+    ], [`flowers = ${c}b + ${k}`, `= ${c} × ${b} + ${k}`, `= ${t} + ${k}`, `= ${v}`], 'The answer is a whole number.');
+  }
+  function pKart() {
+    const p = pick([25, 50, 20]), F = rand(4, 9), per = 100 / p, n = per * rand(3, 8), t = n / per, C = t + F, dec = (p / 100).toFixed(2).replace(/0$/, '');
+    return finish(`ap:kart:${p},${F},${n}`, `To hire a go-kart you pay ${p}p for each lap and a fixed fee of £${F}. Find the total cost, in pounds, of ${n} laps.`, C, [
+      sStep({ key: 'expr', prompt: `Call the number of laps n. Which expression gives the cost IN POUNDS?`, answer: `${dec}n + ${F}`, wrongs: [`${p}n + ${F}`, `${F}n + ${dec}`, `${dec}n + ${F * 100}`], hint: `${p}p is £${dec}, so the laps cost ${dec}n pounds. Add the £${F}.`, why: `The two charges are in different units: pence and pounds. They must match before they can be added. ${p}p = £${dec}. Writing ${p}n + ${F} would charge £${p} a lap.`, resultText: `cost = ${dec}n + ${F}` }),
+      nStep({ key: 'mul', prompt: `With n = ${n}: ${dec} × ${n} = ?  (${per} laps cost £1)`, answer: t, wrongs: [p * n, n, t + 1], expr: `${dec} × ${n}`, hint: `${per} laps cost £1, so ${n} laps cost £${t}.`, why: `${p}p is 1/${per} of a pound, so every ${per} laps cost £1. ${n} ÷ ${per} = ${t}.`, resultText: `laps: £${t}` }),
+      nStep({ key: 'ans', prompt: `${t} + ${F} = ?`, answer: C, wrongs: [p * n + F, t, C + 1], expr: `${t} + ${F}`, hint: `${t} + ${F} = ${C}.`, why: `The fixed fee is paid once, on top of the laps.`, resultText: `£${C}` }),
+    ], [`cost = ${dec}n + ${F}`, `= ${dec} × ${n} + ${F}`, `= ${t} + ${F}`, `= ${C}`], 'Answer in pounds.');
+  }
+  function pThree() {
+    const [A, B, Cn] = shuffle(NAMES.slice()).slice(0, 3), k = rand(2, 8), v = rand(3, 9), tot = 4 * v + k;
+    return finish(`ap:three:${k},${v}`, `${A} has n marbles. ${B} has ${k} more marbles than ${A}. ${Cn} has twice as many marbles as ${A}. Altogether they have T marbles. Find T when n = ${v}.`, tot, [
+      sStep({ key: 'b', prompt: `${B} has ${k} more than ${A}'s n. That is…`, answer: `n + ${k}`, wrongs: [`${k}n`, `n − ${k}`, `2n`], hint: `n + ${k}.`, why: `“${k} more than” adds ${k}.`, resultText: `${B}: n + ${k}` }),
+      sStep({ key: 'c', prompt: `${Cn} has twice as many as ${A}. That is…`, answer: '2n', wrongs: ['n + 2', 'n²', 'n/2'], hint: '2 × n = 2n.', why: '“Twice as many” multiplies by 2.', resultText: `${Cn}: 2n` }),
+      sStep({ key: 'expr', prompt: `Altogether: n + (n + ${k}) + 2n. Collect the like terms.`, answer: `T = 4n + ${k}`, wrongs: [`T = 3n + ${k}`, `T = ${4 + k}n`, `T = 4n`, `T = 2n² + ${k}`], hint: `1 + 1 + 2 = 4 lots of n, and the ${k}: T = 4n + ${k}.`, why: `n is 1n. The n-terms add to 4n; the ${k} is a plain number and stays apart.`, resultText: `T = 4n + ${k}` }),
+      nStep({ key: 'mul', prompt: `Now n = ${v}. 4n = 4 × ${v} = ?`, answer: 4 * v, wrongs: [4 + v, 40 + v, 3 * v], expr: `4 × ${v}`, hint: `4 × ${v} = ${4 * v}.`, why: `4n means 4 × n, so with n = ${v} it is 4 × ${v}, not the digits 4 and ${v} side by side.`, resultText: `4n = ${4 * v}` }),
+      nStep({ key: 'ans', prompt: `${4 * v} + ${k} = ?`, answer: tot, wrongs: [3 * v + k, (4 + k) * v, tot + 2], expr: `${4 * v} + ${k}`, hint: `${4 * v} + ${k} = ${tot}.`, why: `Check it the long way: ${v}, ${v + k} and ${2 * v} marbles add to ${tot}.`, resultText: `T = ${tot}` }),
+    ], [`T = n + (n + ${k}) + 2n`, `= 4n + ${k}`, `= 4 × ${v} + ${k}`, `= ${tot}`], 'The answer is a whole number.');
+  }
+  const pPerimExpr = () => T().perimeterExpression();
+  const pRevWords = () => algWords(pick(['revmore', 'revhalf']));
+  const PROBLEMS = [pRevWords, pTotal, pGive, pFormulaWrite, pFormulaUse, pPerimExpr, pTriPerim, pPerimSub, pKart, pThree];
+  let pi = 0;
+  const algProblems = () => PROBLEMS[pi++ % PROBLEMS.length]();
+
+  // ============================================================ the exam: 20 + 2
+  const col = (t) => () => algCollect(t);
+  const EXAM_MAIN = (k) => [
+    () => T().notation(), () => T().notation(), () => algProduct(1, ['ka', 'ak', 'ab', 'div']), () => algProduct(1, ['aa', 'sum', 'aaa']), () => algWords(pick(['more', 'fewer', 'twice', 'half', 'times'])),
+    () => algProduct(2), col(1), col(2), col(3), col(3),
+    col(4), col(5), subOne, () => T().substitute(false), subPowers,
+    () => T().substituteHarder(), () => T().substitute(true), () => subFormula(pick(['v', 'A', 'P'])), () => subFormula(pick(['S', 'f', 's'])),
+    k % 2 ? () => algWords(pick(['revmore', 'revhalf', 'rule', 'pay'])) : subPowers,
+  ];
+  const BONUS_A = [pTotal, pFormulaWrite, pTriPerim, pGive, pFormulaWrite, pTriPerim];
+  const BONUS_B = [pFormulaUse, pPerimSub, pThree, pKart, pRule, pFormulaUse];
+  function algExamPaper(k) {
+    const i = ((k - 1) % 6 + 6) % 6;
+    return T().examPaper({ main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]] });
+  }
+
+  const api = { algCollect, algProduct, algWords, subOne, subPowers, subFormula, algProblems, algExamPaper, pRule,
+    _algProblems: PROBLEMS, _algWordKinds: WORD_KINDS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.WAC = Object.assign(root.WAC || {}, api);
+})(typeof window !== 'undefined' ? window : globalThis);

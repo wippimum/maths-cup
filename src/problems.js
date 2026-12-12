@@ -905,7 +905,7 @@
       LESSON('y7-les4', LES, 'Lesson 4: subtracting, with borrowing', '🔻',
         [ONLY('−', () => T.sameDenMixed()), () => T.borrowFromWhole(), () => T.borrowFromWhole(), () => T.borrowMixedPair(false), () => T.borrowMixedPair(true), () => T.borrowOrNot(), () => T.borrowOrNot(), () => T.mixedPM('−'), () => T.mixedPM('−'), () => T.mixedPM('−')]),
       LESSON('y7-les5', LES, 'Lesson 5: multiplying and dividing', '✖️',
-        [() => T.timesFraction(), () => T.timesFraction(), () => T.multMixed(), () => T.divideFractions(), () => T.divideFractions(), () => T.advMulDiv('mf'), () => T.advMulDiv('df'), () => T.advMulDiv('mm'), () => T.advMulDiv('dm'), () => T.advMulDiv('dm')]),
+        [() => T.timesFraction(), () => T.timesFraction(), () => T.multMixed(), () => T.recip(), () => T.divideFractions(), () => T.advMulDiv('mf'), () => T.divWhole(), () => T.advMulDiv('mm'), () => T.advMulDiv('dm'), () => T.advMulDiv('dm')]),
       // The worksheet's Level 5: twenty problems, every one walked through. A word problem
       // is never met for the first time in an exam.
       { id: 'y7-ps1', group: 'Problem solving · step by step', name: 'Problems 1–10: one calculation', badge: '🧩', generate: () => T.fracProblems1() },
@@ -930,9 +930,31 @@
       { id: 'y7-rest', group: 'Drill · adding & subtracting', drill: true, name: 'What fraction is left?', badge: '🧁', generate: () => T.restFraction() },
       { id: 'y7-times', group: 'Drill · multiply, divide & decimals', drill: true, name: 'Multiplying fractions', badge: '✖️', generate: () => T.timesFraction() },
       { id: 'y7-muldiv', group: 'Drill · multiply, divide & decimals', drill: true, name: 'Mixed numbers: × and ÷, reciprocals', badge: '➗', generate: () => (Math.random() < 0.5 ? T.multMixed() : T.divideFractions()) },
+      { id: 'y7-recip', group: 'Drill · multiply, divide & decimals', drill: true, name: 'Reciprocals, and ÷ with a whole number', badge: '🔃', generate: () => (Math.random() < 0.5 ? T.recip() : T.divWhole()) },
       { id: 'y7-adv-sheet', group: 'Drill · multiply, divide & decimals', drill: true, name: 'Advanced × and ÷: the worksheet, Q1–Q8 (+2)', badge: '📝', generate: () => T.advSheet() },
       { id: 'y7-adv', group: 'Drill · multiply, divide & decimals', drill: true, name: 'Advanced × and ÷: new numbers', badge: '🚀', generate: () => T.advMulDiv() },
       { id: 'y7-dec', group: 'Drill · multiply, divide & decimals', drill: true, name: 'Fractions ↔ decimals', badge: '🔟', generate: () => T.fracDecimal() },
+    ] },
+    // Year 7 Topic 2: Algebra. The school's three learning intentions are the three lessons.
+    { id: 'y7alg', year: 7, name: 'Algebra: notation, like terms, substitution', icon: '🔤', blurb: 'Topic 2. Three lessons, ten guided problems, then six exams of 20 questions + 2 bonus. Single skills are in the drill drawer.', levels: [
+      LESSON('alg7-les1', 'Lessons · ten questions, easy to hard', 'Lesson 1: notation and writing expressions', '🔤',
+        [() => T.notation(), () => T.notation(), () => T.algProduct(1), () => T.algProduct(1), () => T.algProduct(1), () => T.algWords('more'), () => T.algWords('fewer'), () => T.algWords('times'), () => T.algProduct(2), () => T.algProduct(2)]),
+      LESSON('alg7-les2', 'Lessons · ten questions, easy to hard', 'Lesson 2: collecting like terms', '🧲',
+        [1, 1, 2, 2, 3, 3, 3, 4, 4, 5].map((t) => () => T.algCollect(t))),
+      LESSON('alg7-les3', 'Lessons · ten questions, easy to hard', 'Lesson 3: substitution', '🔢',
+        [() => T.subOne(), () => T.subOne(), () => T.substitute(false), () => T.substitute(false), () => T.subPowers(), () => T.subPowers(), () => T.substituteHarder(), () => T.substitute(true), () => T.subFormula('v'), () => T.subFormula()]),
+      { id: 'alg7-ps', group: 'Problem solving · step by step', name: 'Problems 1–10: write it, then use it', badge: '🧩', generate: () => T.algProblems() },
+      ...[1, 2, 3, 4, 5, 6].map((k) => EXAM('alg7', k, (n) => T.algExamPaper(n), 'Exams · no steps, just the answer')),
+      { id: 'alg7-not', group: 'Drill · notation', drill: true, name: 'What the notation means', badge: '🔤', generate: () => T.notation() },
+      { id: 'alg7-prod', group: 'Drill · notation', drill: true, name: 'Simplifying products: 3a × 4b', badge: '✖️', generate: () => T.algProduct() },
+      { id: 'alg7-words', group: 'Drill · notation', drill: true, name: 'An expression from a sentence', badge: '✍️', generate: () => T.algWords() },
+      { id: 'alg7-col1', group: 'Drill · like terms', drill: true, name: 'Like terms: one and two letters', badge: '🧲', generate: () => T.algCollect(pick([1, 2, 3, 3])) },
+      { id: 'alg7-col2', group: 'Drill · like terms', drill: true, name: 'Like terms with numbers and squares', badge: '🧮', generate: () => T.algCollect(pick([4, 4, 5])) },
+      { id: 'alg7-sub1', group: 'Drill · substitution', drill: true, name: 'One letter: y = 12 − x', badge: '1️⃣', generate: () => T.subOne() },
+      { id: 'alg7-sub2', group: 'Drill · substitution', drill: true, name: 'Two letters: 3a + 2b', badge: '2️⃣', generate: () => (Math.random() < 0.7 ? T.substitute(false) : T.substituteHarder()) },
+      { id: 'alg7-pow', group: 'Drill · substitution', drill: true, name: 'Powers: mn² and m − n²', badge: '²', generate: () => T.subPowers() },
+      { id: 'alg7-neg', group: 'Drill · substitution', drill: true, name: 'Substituting negatives', badge: '±', generate: () => T.substitute(true) },
+      { id: 'alg7-form', group: 'Drill · substitution', drill: true, name: 'Real formulas: v = u + at', badge: '🚀', generate: () => T.subFormula() },
     ] },
     // Year 7 Topic 5 geometry (KS3), two tiles. Every question is cut into one-move steps:
     // which shape, which reason, equal or 180, then the number. See geometry7.js.
