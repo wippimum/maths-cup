@@ -12,7 +12,7 @@
    Run: node test/test-sequences7.js */
 const W = {};
 for (const f of ['numbers', 'format', 'fraction', 'mathfmt', 'unaided', 'parser', 'explanations', 'figures', 'steps', 'topics',
-  'topics2', 'topics3', 'topics4', 'topics5', 'primes', 'coords', 'numeracy1', 'algebra1', 'curriculum1', 'curriculum2', 'year7', 'fracexam7', 'algebra7', 'sequences7', 'equations7', 'computing7', 'geometry7',
+  'topics2', 'topics3', 'topics4', 'topics5', 'primes', 'coords', 'numeracy1', 'algebra1', 'curriculum1', 'curriculum2', 'year7', 'fracexam7', 'algebra7', 'sequences7', 'equations7', 'number7', 'estimation7', 'computing7', 'geometry7',
   'harder', 'harder2', 'bidmas', 'solving', 'problems']) Object.assign(W, require('../src/' + f + '.js'));
 const REPS = Number(process.env.REPS || 200);
 let checks = 0, fails = 0; const seen = new Set();
@@ -189,6 +189,18 @@ for (const l of exams) for (let r = 0; r < Math.max(5, REPS / 20); r++) {
     ok((st.hint || '').includes(String(p.answer)), `${q}: the hint does not give the answer`);
     truth(p);
   });
+}
+
+// ---- typed answers: a plain number is typed, not chosen
+for (const l of exams) for (let r = 0; r < 5; r++) for (const p of W.buildMatchFor('y7seq', l.id)) {
+  const st = p.steps[0], numeric = /^−?\d+(\.\d+)?$/.test(String(p.answer));
+  ok((st.mode === 'type') === numeric, `${l.name}: "${p.given}" (answer ${p.answer}) is ${st.mode}`);
+  if (!numeric) continue;
+  const A = String(p.answer), n = Number(A.replace('−', '-'));
+  ok(st.check(A).correct && st.check(A.replace('−', '-')).correct && st.check(` ${A} `).correct && st.check(n.toFixed(1)).correct, `typed: ${A} is refused in one of its spellings`);
+  ok(!st.check(String(n + 1)).correct && !st.check('').correct && !st.check(`x = ${A}`).correct && !st.check(String(-n || 7)).correct, `typed: a wrong entry is accepted for ${A}`);
+  const miss = st.check(String(n + 1)); ok(miss.id === 'g7-say' && !new RegExp(`(^|[^\\d.−])${A.replace('.', '\\.')}([^\\d.]|$)`).test(miss.ctx.msg), `typed: the wrong-answer message gives ${A} away`);
+  ok(/type the answer/.test(st.prompt), 'typed: the prompt still says choose');
 }
 
 console.log(`\n${checks} checks, ${fails} failure(s)`);

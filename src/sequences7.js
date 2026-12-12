@@ -532,7 +532,7 @@
   const BONUS_B = [() => pWhich(), pFirstOver, () => pCtxWhen(), () => pPicIsIn(), () => pWhich(), pFirstOver];
   function seqExamPaper(k) {
     const i = ((k - 1) % 6 + 6) % 6;
-    return T().examPaper({ main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]] });
+    return T().examPaper({ typed: true, main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]] });
   }
 
   const api = { seqNext, seqMissing, seqType, seqSpecial, seqFirst, seqTerm, seqNth, seqPosition, seqIsIn, seqPicture, seqProblems, seqExamPaper,

@@ -82,23 +82,36 @@
   const moveStep = (answer, wrongs, prompt, why) => sStep({ key: 'op', prompt, answer, wrongs, hint: `${answer[0].toUpperCase()}${answer.slice(1)}.`, why, resultText: answer });
 
   // ============================================================ LI1: one step
-  const ONE = ['add', 'sub', 'mul', 'div', 'neg', 'flip'];
+  const ONE = ['add', 'sub', 'mul', 'div', 'neg', 'flip', 'minusx', 'dec'];
   function eqOne(kind) {
     const kd = kind || pick(ONE), L = pick(LETTERS);
     const ask = `What do you do to BOTH sides to leave ${L} on its own?`;
-    const opts = (k) => [`add ${k}`, `subtract ${k}`, `multiply by ${k}`, `divide by ${k}`];
+    const opts = (k) => [`add ${f(k)}`, `subtract ${f(k)}`, `multiply by ${f(k)}`, `divide by ${f(k)}`];
     let eq, U, x, mv, why;
     const addForm = (a, c, flip) => { U = undo(1, a, c, L, flip); x = U.x; eq = flip ? `${f(c)} = ${lin(1, a, L)}` : `${lin(1, a, L)} = ${f(c)}`; mv = a > 0 ? 1 : 0; why = a > 0 ? `${Math.abs(a)} was ADDED to ${L}, so take it away again.` : `${Math.abs(a)} was TAKEN from ${L}, so add it back.`; return Math.abs(a); };
-    const mulForm = (a, c, flip) => { U = undo(a, 0, c, L, flip); x = U.x; eq = flip ? `${f(c)} = ${lx(a, L)}` : `${lx(a, L)} = ${f(c)}`; mv = 3; why = `${lx(a, L)} is ${a} × ${L}. The opposite of multiplying is dividing.`; return a; };
+    const mulForm = (a, c, flip) => { U = undo(a, 0, c, L, flip); x = U.x; eq = flip ? `${f(c)} = ${lx(a, L)}` : `${lx(a, L)} = ${f(c)}`; mv = 3; why = `${lx(a, L)} is ${br(a)} × ${L}. The opposite of multiplying is dividing.`; return a; };
     let k;
     if (kd === 'add') { const a = rand(3, 30); k = addForm(a, a + rand(2, 40)); }
     else if (kd === 'sub') { const a = rand(2, 30); k = addForm(-a, rand(0, 30)); }
     else if (kd === 'mul') { const a = rand(2, 12); k = mulForm(a, a * rand(2, 12)); }
     else if (kd === 'neg') {
-      const v = pick([0, 1, 2]);
+      const v = pick([0, 1, 2, 3]);
       if (v === 0) { const a = rand(8, 25); k = addForm(a, rand(1, a - 2)); }
       else if (v === 1) { const a = rand(2, 9); k = addForm(-a, -rand(a + 1, a + 12)); }
-      else { const a = rand(2, 9); k = mulForm(a, -a * rand(2, 9)); }
+      else if (v === 2) { const a = rand(2, 9); k = mulForm(a, -a * rand(2, 9)); }
+      else { const a = rand(2, 9); k = mulForm(-a, a * rand(2, 9)); why += ` Dividing a positive number by a negative one gives a negative answer.`; }
+    } else if (kd === 'dec') {
+      // CGP 9.1: x + 2.5 = 2, and 4x = 6
+      if (Math.random() < 0.5) { const a = (rand(1, 9) * 10 + rand(1, 9)) / 10; k = addForm(Math.random() < 0.5 ? a : -a, rand(5, 90) / 10); } else { const a = pick([2, 4, 6, 8]); k = mulForm(a, a * (rand(0, 9) + 0.5)); }
+    } else if (kd === 'minusx') {
+      // CGP 9.1 Example 2: 15 − x = 7. Add x to both sides, so there is no minus in front of it.
+      const b = rand(5, 40), xv = Math.random() < 0.7 ? rand(1, b - 1) : -rand(1, 9), c = b - xv; eq = `${b} ${MI} ${L} = ${c}`;
+      const mid = `${b} = ${L} + ${c}`;
+      return finish(`e1:minusx:${eq}`, `Solve:   ${eq}`, f(xv), [
+        sStep({ key: 'move', prompt: `${eq}\nThe ${L} is being TAKEN AWAY. Add ${L} to BOTH sides, so there is no minus sign in front of it. What is the equation now?`, answer: mid, wrongs: [`${b} = ${c}`, `${L} = ${b} + ${c}`, `${b} + ${L} = ${c}`],
+          hint: `On the left, ${MI} ${L} and + ${L} cancel. On the right, ${L} is added to the ${c}.`, why: `A letter with a minus in front is awkward. Adding ${L} to both sides moves it to the other side, where it is positive.`, resultText: mid }),
+        nStep({ key: 'ans', prompt: `${mid}\nTake ${c} from BOTH sides:   ${b} ${MI} ${c} = ?`, answer: xv, wrongs: [b + c, c - b, xv + 1], expr: `${b} ${MI} ${c}`, why: `Check in the original: ${b} ${MI} ${br(xv)} = ${c}.` + (xv < 0 ? ` Taking away a negative number makes the total bigger, which is why ${c} is more than ${b}.` : ''), resultText: `${L} = ${f(xv)}` }),
+      ], [eq, mid, `${L} = ${f(xv)}`]);
     } else if (kd === 'flip') {
       if (Math.random() < 0.5) { const a = nz(-15, 20); k = addForm(a, a + rand(2, 30), true); } else { const a = rand(2, 9); k = mulForm(a, a * rand(2, 12), true); }
       why += ` The letter being on the right changes nothing: an equation reads the same both ways.`;
@@ -114,7 +127,7 @@
   }
 
   // ============================================================ LI1: two steps
-  const TWO = ['plus', 'minus', 'rev', 'div', 'neg', 'take', 'half'];
+  const TWO = ['plus', 'minus', 'rev', 'div', 'neg', 'take', 'half', 'fracx'];
   function eqTwo(kind) {
     const kd = kind || pick(TWO), L = pick(LETTERS);
     if (kd === 'div') {
@@ -125,6 +138,15 @@
         nStep({ key: 'inv', prompt: `${b > 0 ? `Take ${ab} from` : `Add ${ab} to`} BOTH sides. What does the number side become?   ${f(c)} ${b > 0 ? MI : '+'} ${ab} = ?`, answer: q, wrongs: [c + b, c * a, c], expr: `${f(c)} ${b > 0 ? MI : '+'} ${ab}`, why: `The opposite of “${sg(b)} ${ab}” is “${b > 0 ? MI : '+'} ${ab}”, done to both sides.`, resultText: `${L}/${a} = ${q}` }),
         nStep({ key: 'ans', prompt: `${L}/${a} = ${q}\nMultiply BOTH sides by ${a}:   ${q} × ${a} = ?`, answer: x, wrongs: [c * a, q + a, Number.isInteger(q / a) ? q / a : NaN, x + a], expr: `${q} × ${a}`, why: `Dividing by ${a} is undone by multiplying by ${a}. Multiplying before the ${ab} had been moved would have given ${f(c * a)}.`, resultText: `${L} = ${x}` }),
       ], [eq, `${L}/${a} = ${q}`, `${L} = ${x}`]);
+    }
+    if (kd === 'fracx') {
+      // CGP 9.1 Example 6: 3x/4 = 6
+      const [a, d] = pick([[2, 3], [2, 5], [3, 2], [3, 4], [3, 5], [4, 3], [4, 5], [5, 2], [5, 3], [5, 6], [2, 7], [3, 7]]), m = rand(1, 6), x = d * m, c = a * m, eq = `${a}${L}/${d} = ${c}`;
+      return finish(`e2:fracx:${eq}`, `Solve:   ${eq}`, f(x), [
+        moveStep(`multiply by ${d}`, [`divide by ${d}`, `multiply by ${a}`, `subtract ${d}`], `${eq}\n${L} was multiplied by ${a} and then divided by ${d}. Undo the LAST thing first. What do you do to both sides?`, `The dividing by ${d} was done last, so it is undone first, by multiplying by ${d}.`),
+        nStep({ key: 'inv', prompt: `Multiply BOTH sides by ${d}:   ${c} × ${d} = ?`, answer: c * d, wrongs: [c + d, c * a, c], expr: `${c} × ${d}`, why: `That removes the ${d} from underneath and leaves ${lx(a, L)} on the left.`, resultText: `${lx(a, L)} = ${c * d}` }),
+        nStep({ key: 'div', prompt: `${lx(a, L)} = ${c * d}\nDivide BOTH sides by ${a}:   ${c * d} ÷ ${a} = ?`, answer: x, wrongs: [c * d - a, c * d * a, m, x + 1], expr: `${c * d} ÷ ${a}`, why: `Check: ${a} × ${x} = ${a * x}, and ${a * x} ÷ ${d} = ${c}.`, resultText: `${L} = ${x}` }),
+      ], [eq, `${lx(a, L)} = ${c * d}`, `${L} = ${x}`]);
     }
     if (kd === 'take') {
       const a = rand(2, 9), x = rand(1, 9), b = Math.max(a * x + rand(-12, 20), 2), c = b - a * x, U = undo(-a, b, c, L), eq = `${b} ${MI} ${lx(a, L)} = ${f(c)}`;
@@ -194,7 +216,7 @@
         why: `Removing the SMALLER amount of ${L} keeps the letter positive. Here that leaves the letter on the right, which is fine: ${f(b)} = ${lin(k, d, L)} says the same as ${lin(k, d, L)} = ${f(b)}.`, resultText: mid }),
       ...U.steps] };
   }
-  const BOTH = ['pos', 'mix', 'small', 'negx', 'br', 'br2'];
+  const BOTH = ['pos', 'mix', 'small', 'negx', 'br', 'br2', 'frac'];
   function eqBoth(kind) {
     const kd = kind || pick(BOTH), L = pick(LETTERS);
     if (kd === 'negx') {
@@ -204,6 +226,18 @@
           wrongs: [`${lin(a - c, b, L)} = ${d}`, `${lin(a + c, b, L)} = ${d} ${MI} ${lx(c, L)}`, `${lx(a + c, L)} = ${d + b}`], hint: `${lx(a, L)} + ${lx(c, L)} = ${lx(a + c, L)}, and on the right the ${MI} ${lx(c, L)} is cancelled.`,
           why: `“${MI} ${lx(c, L)}” is undone by “+ ${lx(c, L)}”, exactly as a number would be. So this time the two amounts of ${L} are added: ${a} + ${c} = ${a + c}.`, resultText: mid }),
         ...U.steps], [eq, mid, ...U.lines]);
+    }
+    if (kd === 'frac') {
+      // CGP 9.2 Example 3: x/3 = 7 − 2x. Multiply both sides by 3 first.
+      const a = rand(2, 5), c = rand(1, 3), m = rand(1, 4), x = a * m, b = m * (1 + a * c), eq = `${L}/${a} = ${b} ${MI} ${lx(c, L)}`, k = 1 + a * c;
+      const mid = `${L} = ${a * b} ${MI} ${lx(a * c, L)}`, mid2 = `${lx(k, L)} = ${a * b}`;
+      return finish(`bo:frac:${eq}`, `Solve:   ${eq}`, f(x), [
+        sStep({ key: 'mul', prompt: `${eq}\nMultiply BOTH sides by ${a} to clear the fraction. Every term on the right is multiplied. What is the equation now?`, answer: mid, wrongs: [`${L} = ${a * b} ${MI} ${lx(c, L)}`, `${L} = ${b} ${MI} ${lx(a * c, L)}`, `${lx(a, L)} = ${b} ${MI} ${lx(c, L)}`],
+          hint: `${a} × ${b} = ${a * b} and ${a} × ${lx(c, L)} = ${lx(a * c, L)}.`, why: `Multiplying a side by ${a} means multiplying ALL of it: think of the right side as sitting in a bracket, ${a}(${b} ${MI} ${lx(c, L)}).`, resultText: mid }),
+        sStep({ key: 'move', prompt: `${mid}\nAdd ${lx(a * c, L)} to BOTH sides. What is the equation now?`, answer: mid2, wrongs: [`${lx(a * c, L)} = ${a * b}`, `${lx(k, L)} = ${a * b} ${MI} ${lx(a * c, L)}`, `${lx(k + 1, L)} = ${a * b}`],
+          hint: `${L} + ${lx(a * c, L)} = ${lx(k, L)}.`, why: `${L} on its own is 1${L}, so 1 + ${a * c} = ${k} lots of ${L}.`, resultText: mid2 }),
+        nStep({ key: 'div', prompt: `${mid2}\nDivide BOTH sides by ${k}:   ${a * b} ÷ ${k} = ?`, answer: x, wrongs: [a * b - k, m, x + 1], expr: `${a * b} ÷ ${k}`, why: `Check: ${x} ÷ ${a} = ${m}, and ${b} ${MI} ${c} × ${x} = ${m}.`, resultText: `${L} = ${x}` }),
+      ], [eq, mid, mid2, `${L} = ${x}`]);
     }
     if (kd === 'br' || kd === 'br2') {
       let a, c, p, q, x, d, n = 0;
@@ -289,8 +323,26 @@
   const svg = (w, h, body, label) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${label}">${body}<text x="${w - 6}" y="12" font-size="11" fill="#6b7c8c" text-anchor="end">Not drawn accurately</text></svg>`;
   const rectSVG = (top, right, bottom) => svg(320, 170, `<rect x="60" y="40" width="170" height="90" fill="#eef6fb" stroke="${INK}" stroke-width="2.5"/>${txt(145, 32, top)}${right ? txt(238, 90, right, 'start') : ''}${bottom ? txt(145, 150, bottom) : ''}`, 'A rectangle');
   const triSVG = (l, r, base) => svg(320, 190, `<polygon points="50,150 270,150 135,36" fill="#eef6fb" stroke="${INK}" stroke-width="2.5"/>${txt(84, 88, l, 'end')}${txt(212, 88, r, 'start')}${txt(160, 172, base)}`, 'A triangle');
+  const PERIM = ['tri', 'rect', 'rect2', 'regular'];
   function eqPerimeter(kind) {
-    const kd = kind || pick(['tri', 'rect']), L = 'x';
+    const kd = kind || pick(PERIM), L = 'x';
+    if (kd === 'regular') {
+      // CGP 9.3 Q3: a regular hexagon with side (x + 4) cm and perimeter 180 cm
+      const [n, name] = pick([[5, 'pentagon'], [6, 'hexagon'], [8, 'octagon'], [10, 'decagon']]), a = pick([1, 1, 2, 3]), x = rand(2, 12), b = rand(1, 9), P = n * (a * x + b), side = lin(a, b, L), eq = `${n}(${side}) = ${P}`, U = undo(n * a, n * b, P, L);
+      return finish(`pm:regular:${n},${side},${P}`, `Each side of a regular ${name} is (${side}) cm long. Its perimeter is ${P} cm. Form an equation and find the value of x.`, f(U.x), [
+        sStep({ key: 'eq', prompt: `A regular ${name} has ${n} equal sides. Which equation gives its perimeter?`, answer: eq, wrongs: [`${side} = ${P}`, `${lin(n * a, b, L)} = ${P}`, `${n} + ${side} = ${P}`], hint: `${n} sides, each (${side}).`, why: `“Regular” means every side is the same length, so the perimeter is ${n} times one side. The bracket keeps the whole side together.`, resultText: eq }),
+        sStep({ key: 'exp', prompt: `Expand the bracket. ${n}(${side}) = ?`, answer: lin(n * a, n * b, L), wrongs: [lin(n * a, b, L), lin(a, n * b, L), lin(n + a, n + b, L)], hint: `${n} × ${lx(a, L)} = ${lx(n * a, L)} and ${n} × ${b} = ${n * b}.`, why: `The ${n} multiplies both terms in the bracket.`, resultText: `${lin(n * a, n * b, L)} = ${P}` }),
+        ...U.steps], [eq, `${lin(n * a, n * b, L)} = ${P}`, ...U.lines], { eqMeta: { sides: Array.from({ length: n }, () => [a, b]), P } });
+    }
+    if (kd === 'rect2') {
+      // CGP 9.3 Example 3: both sides are expressions
+      let a, p, q, x; do { a = pick([1, 1, 2, 3]); x = rand(2, 12); p = rand(2, 12); q = nz(-3, 9); } while (x + q < 2 || a * x + p <= x + q);
+      const P = 2 * (a * x + p) + 2 * (x + q), len = lin(a, p, L), wid = lin(1, q, L), sum = lin(2 * a + 2, 2 * p + 2 * q, L), U = undo(2 * a + 2, 2 * p + 2 * q, P, L);
+      return finish(`pm:rect2:${len},${wid},${P}`, `A rectangle has length (${len}) cm and width (${wid}) cm. Its perimeter is ${P} cm. Form an equation and find the value of x.`, f(U.x), [
+        sStep({ key: 'sum', prompt: `The perimeter is two lengths and two widths: (${len}) + (${wid}) + (${len}) + (${wid}). Collect like terms. Which expression is it?`, answer: sum, wrongs: [lin(a + 1, p + q, L), lin(2 * a + 2, p + q, L), lin(2 * a + 1, 2 * p + 2 * q, L)],
+          hint: `The x terms: ${lx(a, L)} + x + ${lx(a, L)} + x = ${lx(2 * a + 2, L)}. The numbers: ${p} ${sg(q)} ${Math.abs(q)} + ${p} ${sg(q)} ${Math.abs(q)} = ${2 * p + 2 * q}.`, why: `All FOUR sides are added. Adding just one length and one width gives half the perimeter.`, resultText: `perimeter = ${sum}` }),
+        ...withLead(U.steps, `The perimeter is ${P}, so ${sum} = ${P}.`)], [`2(${len}) + 2(${wid}) = ${P}`, `${sum} = ${P}`, ...U.lines], { diagram: rectSVG(`(${len}) cm`, `(${wid}) cm`), eqMeta: { sides: [[a, p], [1, q], [a, p], [1, q]], P } });
+    }
     if (kd === 'rect') {
       let a, b, w, x; do { a = rand(1, 4); x = rand(2, 9); b = nz(-4, 9); w = rand(2, 9); } while (a * x + b < 2 || b + w === 0 || (a === 1 && b === 0));
       const P = 2 * (a * x + b) + 2 * w, len = lin(a, b, L), sum = lin(2 * a, 2 * b + 2 * w, L), U = undo(2 * a, 2 * b + 2 * w, P, L);
@@ -320,7 +372,7 @@
   }
 
   // ---- words
-  const WORDS = ['taxi', 'ages', 'consec', 'same'];
+  const WORDS = ['taxi', 'ages', 'consec', 'same', 'times'];
   function eqWord(kind) {
     const kd = kind || pick(WORDS), who = pick(NAMES), who2 = pick(NAMES.filter((v) => v !== who));
     if (kd === 'taxi') {
@@ -329,6 +381,15 @@
         sStep({ key: 'eq', prompt: `Call the number of kilometres k. Which equation gives the cost of this journey?`, answer: eq, wrongs: [`${lin(b, a, L)} = ${c}`, `${a + b}k = ${c}`, `${a}(k + ${b}) = ${c}`], hint: `£${a} for EACH kilometre is ${a}k. The £${b} is paid once.`,
           why: `The amount that repeats goes with the letter: ${a}k. The fixed charge is added once, whatever k is.`, resultText: eq }),
         ...U.steps], [eq, ...U.lines, `${x} km`]);
+    }
+    if (kd === 'times') {
+      // CGP 9.3 Example 4: three times as many leather sofas as fabric ones
+      const k = rand(2, 6), x = rand(3, 15), S = (k + 1) * x, [A, B] = pick([['leather sofas', 'fabric sofas'], ['adult tickets', 'child tickets'], ['red pens', 'blue pens'], ['apples', 'pears']]), eq = `${k + 1}x = ${S}`;
+      return finish(`wd:times:${k},${S}`, `A shop sells ${k} times as many ${A} as ${B}. Altogether it sells ${S} of them. How many ${B} does it sell?`, f(x), [
+        sStep({ key: 'eq', prompt: `Call the number of ${B} x. Then the number of ${A} is ${k}x. Add them and collect like terms. Which equation is right?`, answer: eq, wrongs: [`${k}x = ${S}`, `x + ${k} = ${S}`, `${k + 2}x = ${S}`], hint: `x + ${k}x = ${k + 1}x.`,
+          why: `x on its own is 1x, so x + ${k}x is ${k + 1} lots of x. Writing ${k}x forgets the ${B} themselves.`, resultText: eq }),
+        nStep({ key: 'ans', prompt: `${eq}\nDivide BOTH sides by ${k + 1}:   ${S} ÷ ${k + 1} = ?`, answer: x, wrongs: [S / k, k * x, S - k - 1].filter(Number.isInteger), expr: `${S} ÷ ${k + 1}`, why: `Read the question again at the end: it asks for the ${B}, which is x. The ${A} would be ${k} × ${x} = ${k * x}.`, resultText: `${x} ${B}` }),
+      ], [`x + ${k}x = ${S}`, eq, `x = ${x}`]);
     }
     if (kd === 'ages') {
       const d = rand(2, 9), x = rand(6, 20), S = 2 * x + d, L = 'x', eq = `${lin(2, d, L)} = ${S}`, U = undo(2, d, S, L);
@@ -353,26 +414,26 @@
 
   // ============================================================ ten guided problems
   const PROBLEMS = [() => eqThink('mul'), () => eqThink('br'), () => eqAngle(pick(['corresponding', 'alternate'])), () => eqAngle('cointerior'), eqShapeAngles,
-    () => eqPerimeter('tri'), () => eqPerimeter('rect'), () => eqWord('taxi'), () => eqWord(pick(['ages', 'consec'])), () => pick([eqAngleBoth, eqEqualSides, () => eqWord('same')])()];
+    () => eqPerimeter('tri'), () => eqPerimeter(pick(['rect', 'rect2', 'regular'])), () => eqWord(pick(['taxi', 'times'])), () => eqWord(pick(['ages', 'consec'])), () => pick([eqAngleBoth, eqEqualSides, () => eqWord('same')])()];
   let pi = 0;
   const eqProblems = () => PROBLEMS[pi++ % PROBLEMS.length]();
 
   // ============================================================ the exam: 20 + 2
   const EXAM_MAIN = (k) => [
-    () => eqOne(pick(['add', 'sub'])), () => eqOne('mul'), () => eqOne('div'), () => eqOne('neg'), () => eqOne('flip'),
+    () => eqOne(pick(['add', 'sub'])), () => eqOne(pick(['mul', 'dec'])), () => eqOne('div'), () => eqOne(pick(['neg', 'minusx'])), () => eqOne('flip'),
     () => eqTwo('plus'), () => eqTwo('minus'), () => eqTwo('rev'), () => eqTwo('div'), () => eqTwo('neg'),
-    () => eqTwo('take'), () => eqTwo('half'), () => eqBracket('pos'), () => eqBracket('neg'), () => eqCheck(),
-    () => eqBoth('pos'), () => eqBoth('mix'), () => eqBoth(k % 2 ? 'small' : 'negx'), () => eqBoth(k % 2 ? 'br' : 'br2'), () => eqThink(),
+    () => eqTwo('take'), () => eqTwo(pick(['half', 'fracx'])), () => eqBracket('pos'), () => eqBracket('neg'), () => eqCheck(),
+    () => eqBoth('pos'), () => eqBoth('mix'), () => eqBoth(['small', 'negx', 'frac'][k % 3]), () => eqBoth(k % 2 ? 'br' : 'br2'), () => eqThink(),
   ];
-  const BONUS_A = [() => eqAngle(pick(['corresponding', 'alternate'])), () => eqPerimeter('rect'), () => eqWord('taxi'), eqShapeAngles, () => eqPerimeter('tri'), () => eqAngle('cointerior')];
-  const BONUS_B = [() => eqWord('same'), eqAngleBoth, eqEqualSides, () => eqWord('ages'), eqAngleBoth, () => eqWord('consec')];
+  const BONUS_A = [() => eqAngle(pick(['corresponding', 'alternate'])), () => eqPerimeter(pick(['rect', 'rect2'])), () => eqWord('taxi'), eqShapeAngles, () => eqPerimeter('tri'), () => eqAngle('cointerior')];
+  const BONUS_B = [() => eqWord('same'), eqAngleBoth, eqEqualSides, () => eqWord('ages'), () => (Math.random() < 0.5 ? eqWord('times') : eqPerimeter('regular')), () => eqWord('consec')];
   function eqExamPaper(k) {
     const i = ((k - 1) % 6 + 6) % 6;
-    return T().examPaper({ main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]] });
+    return T().examPaper({ typed: true, main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]] });
   }
 
   const api = { eqOne, eqTwo, eqBracket, eqCheck, eqBoth, eqThink, eqAngle, eqAngleBoth, eqShapeAngles, eqPerimeter, eqEqualSides, eqWord, eqProblems, eqExamPaper,
-    _eqProblems: PROBLEMS, _eqOne: ONE, _eqTwo: TWO, _eqBoth: BOTH, _eqThink: THINK, _eqWords: WORDS };
+    _eqProblems: PROBLEMS, _eqOne: ONE, _eqTwo: TWO, _eqBoth: BOTH, _eqThink: THINK, _eqWords: WORDS, _eqPerim: PERIM };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WAC = Object.assign(root.WAC || {}, api);
 })(typeof window !== 'undefined' ? window : globalThis);

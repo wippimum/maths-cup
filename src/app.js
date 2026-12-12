@@ -6,7 +6,7 @@
   const MATCH_LEN = 10;                          // an ordinary match; an exam says its own length
   const matchLen = () => (game && game.match ? game.match.length : MATCH_LEN);
 
-  const SUBJ_SHORT = { numeracy: 'Numeracy', integers: 'Integers', bidmas: 'Order of operations', hcf: 'HCF', lcm: 'LCM', primes: 'Primes', fractions: 'Fractions', algebra1: 'Intro to algebra', coords: 'Symmetry & co-ordinates', rounding: 'Degrees of accuracy', decimals: 'Decimals', algebra: 'Linear equations', angles: 'Angles', fdp: 'Fractions, decimals & %', area: 'Mensuration 2D', measures: 'Units & measures', stats: 'Statistical measures', graphs: 'Graphs & data', percent: 'Percentages', geometry: 'Geometric properties', volume: '3D shape & volume', ratio: 'Ratio (extra)', solve: 'Problem solving', y7frac: 'Fractions & mixed numbers', y7alg: 'Algebra', y7seq: 'Sequences', y7eq: 'Equations', y7comp: 'Computing · Test 1', y7ang: 'Angles & parallel lines', y7shape: 'Quadrilaterals' };
+  const SUBJ_SHORT = { numeracy: 'Numeracy', integers: 'Integers', bidmas: 'Order of operations', hcf: 'HCF', lcm: 'LCM', primes: 'Primes', fractions: 'Fractions', algebra1: 'Intro to algebra', coords: 'Symmetry & co-ordinates', rounding: 'Degrees of accuracy', decimals: 'Decimals', algebra: 'Linear equations', angles: 'Angles', fdp: 'Fractions, decimals & %', area: 'Mensuration 2D', measures: 'Units & measures', stats: 'Statistical measures', graphs: 'Graphs & data', percent: 'Percentages', geometry: 'Geometric properties', volume: '3D shape & volume', ratio: 'Ratio (extra)', solve: 'Problem solving', y7frac: 'Fractions & mixed numbers', y7alg: 'Algebra', y7seq: 'Sequences', y7eq: 'Equations', y7num: 'Number', y7est: 'Estimation', y7comp: 'Computing · Test 1', y7ang: 'Angles & parallel lines', y7shape: 'Quadrilaterals' };
   // School (Toddle) topic numbers, straight from the unit-plan folder names. A few topics
   // are split across more than one tile so no single tile ends up with a dozen levels:
   // T2 is Integers + Order of operations, T3 is HCF + LCM + Primes, T12 is Mensuration +
@@ -14,7 +14,7 @@
   // The school's topic number now lives on the subject itself (see SUBJECTS in
   // problems.js), so the tiles can be listed in course order T1 → T17 and the
   // number can never drift away from the tile it labels.
-  const TASK_WORD = { algebra1: 'ALGEBRA', measures: 'CONVERT', algebra: 'SOLVE', hcf: 'FIND THE HCF', lcm: 'FIND THE LCM', primes: 'PRIMES', ratio: 'RATIO', decimals: 'WORK OUT', percent: 'WORK OUT', solve: 'PROBLEM', fractions: 'FRACTIONS', integers: 'WORK OUT', bidmas: 'WORK IT OUT IN ORDER', rounding: 'ROUND', stats: 'STATISTICS', fdp: 'CONVERT', numeracy: 'WORK OUT', angles: 'FIND THE ANGLE', area: 'WORK OUT', volume: 'VOLUME', coords: 'COORDINATES', geometry: 'SHAPE FACTS', graphs: 'READ THE CHART', y7comp: 'COMPUTING', y7alg: 'ALGEBRA', y7seq: 'SEQUENCES', y7eq: 'SOLVE', y7ang: 'FIND THE ANGLE', y7shape: 'SHAPE FACTS' };
+  const TASK_WORD = { algebra1: 'ALGEBRA', measures: 'CONVERT', algebra: 'SOLVE', hcf: 'FIND THE HCF', lcm: 'FIND THE LCM', primes: 'PRIMES', ratio: 'RATIO', decimals: 'WORK OUT', percent: 'WORK OUT', solve: 'PROBLEM', fractions: 'FRACTIONS', integers: 'WORK OUT', bidmas: 'WORK IT OUT IN ORDER', rounding: 'ROUND', stats: 'STATISTICS', fdp: 'CONVERT', numeracy: 'WORK OUT', angles: 'FIND THE ANGLE', area: 'WORK OUT', volume: 'VOLUME', coords: 'COORDINATES', geometry: 'SHAPE FACTS', graphs: 'READ THE CHART', y7comp: 'COMPUTING', y7alg: 'ALGEBRA', y7seq: 'SEQUENCES', y7eq: 'SOLVE', y7num: 'WORK OUT', y7est: 'ESTIMATE', y7ang: 'FIND THE ANGLE', y7shape: 'SHAPE FACTS' };
 
   // ---------------- persistent save ----------------
   const KEY = 'wac-save-v1';
@@ -466,19 +466,25 @@
       });
     } else {
       $('buildRow').classList.remove('hidden');
-      const { pool } = buildPool(step);
+      const typed = mode === 'type';
+      // typed answers get a number pad, so an iPad needs no keyboard and the minus is one tap
+      const pool = typed ? ['7', '8', '9', '4', '5', '6', '1', '2', '3', '−', '0', '.'] : buildPool(step).pool;
+      tray.classList.toggle('keypad', typed);
       pool.forEach((tok) => {
         const c = document.createElement('button');
         c.className = 'piece'; c.innerHTML = mathHTML(tok);
-        c.onclick = () => { appendToken(tok); };
+        c.onclick = () => { if (typed) { const i = $('lineInput'); if (!i.disabled) i.value += tok; } else appendToken(tok); };
         tray.appendChild(c);
       });
       const inp = $('lineInput'); inp.value = ''; inp.disabled = false;
+      inp.placeholder = typed ? 'type your answer…' : 'tap the cards above to build your line…';
+      inp.setAttribute('inputmode', typed ? 'decimal' : 'text');
     }
+    if (mode !== 'type') tray.classList.remove('keypad');
   }
 
   function appendToken(tok) { const inp = $('lineInput'); inp.value = (inp.value + ' ' + tok).replace(/\s+/g, ' ').trim(); }
-  function backspaceToken() { const inp = $('lineInput'); const t = inp.value.trim().split(/\s+/); t.pop(); inp.value = t.join(' '); }
+  function backspaceToken() { const inp = $('lineInput'); if (stepMode(curStep()) === 'type') { inp.value = inp.value.slice(0, -1); return; } const t = inp.value.trim().split(/\s+/); t.pop(); inp.value = t.join(' '); }
 
   // Build-mode piece pool: correct tokens + wrong distractors, shuffled.
   function buildPool(step) {
@@ -513,8 +519,8 @@
     if (!step) return;
     const mode = stepMode(step);
     const input = currentInput(step);
-    if ((mode === 'build' && !input) || ((mode === 'choose' || mode === 'pick') && input.length === 0)) {
-      showFeedback('info', mode === 'build' ? 'Build your line first' : 'Tap your answer first', 'Then press Check ✓.');
+    if (((mode === 'build' || mode === 'type') && !input) || ((mode === 'choose' || mode === 'pick') && input.length === 0)) {
+      showFeedback('info', mode === 'build' ? 'Build your line first' : mode === 'type' ? 'Type your answer first' : 'Tap your answer first', 'Then press Check ✓.');
       return;
     }
     const res = step.check(input);
@@ -551,7 +557,7 @@
       game.stepMissed = true;
       showFeedback('bad', "Referee's whistle — try again 🟡", helpG(explain(res.id, res.ctx)));
       mascot('🙂', 'Nearly! Read the tip.', false);
-      if (mode === 'build') { $('lineInput').focus(); $('lineInput').select(); }
+      if (mode === 'build' || mode === 'type') { $('lineInput').focus(); $('lineInput').select(); }
     }
   }
 
@@ -586,7 +592,7 @@
     if (newlyEarned) game.earnedPromotion = true;
     persist(); refreshHeader(); renderSteps(); confetti(); sfx.goal();
     mascot(newlyEarned ? '🏅' : '🥳', newlyEarned ? 'Promotion secured!' : 'GOAAAL!', true);
-    if (stepMode(game.problem.steps[game.problem.steps.length - 1]) === 'build') $('lineInput').disabled = true;
+    if (['build', 'type'].includes(stepMode(game.problem.steps[game.problem.steps.length - 1]))) $('lineInput').disabled = true;
     const btn = $('nextBtn');
     btn.textContent = game.matchIndex >= matchLen() - 1 ? 'Full-time whistle 🏁' : 'Next problem ▶';
     btn.classList.remove('hidden');
