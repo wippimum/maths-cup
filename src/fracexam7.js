@@ -513,11 +513,113 @@
   }
   function chess() { const G = rand(8, 12), lost = rand(1, 2), draws = pick([1, 3, 5, 3]); return chessQ(G, lost, draws, pick(NAMES)); }
 
+  // ============================================================ working backwards: find the original
+  // Toddle Topic 1, LI4 ("Fractions: finding the original"). The fraction and the PART are
+  // known; the whole is wanted. One method all the way through: how many equal parts is the
+  // known amount, what is ONE part, how many parts make the whole.
+  function chain(parts, d, P, noun, unit, pre) {
+    const u = P / parts, X = u * d, steps = [], lines = [];
+    const amt = (v) => (unit === '£' ? `£${v}` : `${v}${unit ? ' ' + unit : ''}`);
+    if (parts > 1) {
+      steps.push(nStep({ key: `${pre}one`, prompt: `${parts}/${d} of ${noun} is ${amt(P)}, so ${parts} equal parts make ${P}. What is ONE part (1/${d})? ${P} ÷ ${parts} = ?`,
+        answer: u, pool: nums(u, [P - parts, P * parts, X, u + 1]), expr: `${P} ÷ ${parts}`,
+        hint: `${parts} parts make ${P}, so one part is ${P} ÷ ${parts} = ${u}.`,
+        why: `You are told what ${parts} of the ${d} equal parts come to, so share that amount between the ${parts} parts to find one of them. Do NOT work out ${parts}/${d} of ${P}: ${P} is already the part, and the whole is bigger or smaller than it by parts of the ORIGINAL, not parts of ${P}.`,
+        resultText: `1/${d} of ${noun} = ${amt(u)}` }));
+      lines.push(`${parts}/${d} of ${noun} = ${amt(P)}`, `1/${d} of ${noun} = ${P} ÷ ${parts} = ${amt(u)}`);
+    } else lines.push(`1/${d} of ${noun} = ${amt(P)}`);
+    steps.push(cardsStep(M(X, 0, 1), { key: `${pre}whole`, final: true, prompt: `One part (1/${d}) is ${amt(u)}. The whole is ${d} parts (${d}/${d}). ${u} × ${d} = ?`,
+      hint: `${d} parts of ${u} each: ${u} × ${d} = ${X}.`,
+      why: `The whole of anything is ${d}/${d} of it: all ${d} parts. Once one part is known, the whole is ${d} of them. Check it forwards: ${parts}/${d} of ${X} is ${X} ÷ ${d} × ${parts} = ${P}, the number in the question.`,
+      resultText: `the whole = ${amt(X)}` }));
+    lines.push(`the whole = ${d}/${d} = ${u} × ${d} = ${amt(X)}`);
+    return { steps, lines, res: M(X, 0, 1) };
+  }
+  const WHOLE = 'The answer is a whole number.';
+  const ofd = (lo) => { const d = pick([3, 4, 5, 6, 7, 8, 10]); let n; do { n = rand(lo, d - 1); } while (gcd(n, d) !== 1); return [n, d]; };
+  const firstPart = (n, d, P, noun) => which('first', `You know ${n}/${d} of ${noun}, and you want all of it. What do you find first?`, `One part: ${P} ÷ ${n}`, [`${n}/${d} of ${P}`, `${P} × ${n}`, `${P} − ${n}/${d}`],
+    `${P} is ${n} of the ${d} equal parts. Find ONE part first by dividing by ${n}; then the whole is ${d} parts. Taking ${n}/${d} of ${P} goes the wrong way: it makes a part of the part.`);
+  function ogUnit() {
+    const d = pick([3, 4, 5, 6, 8, 10]), u = rand(3, 12), r = chain(1, d, u, 'the number', '', '');
+    const first = which('first', `1/${d} of the number is ${u}. How many of those parts make the whole number?`, `${d} parts, so ${u} × ${d}`, [`1 part, so ${u} ÷ ${d}`, `${d} parts, so ${u} + ${d}`, `${d - 1} parts, so ${u} × ${d - 1}`],
+      `1/${d} means the number was cut into ${d} equal parts and this is one of them. The whole number is all ${d} parts.`);
+    return prob(`og:unit:${d},${u}`, `1/${d} of a number is ${u}. Find the number.`, WHOLE, `${u} is one of ${d} equal parts`, [first, r], r.res);
+  }
+  function ogNum() {
+    const [n, d] = ofd(2), u = rand(2, 12), P = n * u, r = chain(n, d, P, 'the number', '', '');
+    return prob(`og:is:n:${n}/${d},${P}`, `${n}/${d} of a number is ${P}. Find the number.`, WHOLE, `${n}/${d} of the number = ${P}`, [firstPart(n, d, P, 'the number'), r], r.res);
+  }
+  const OG_CTX = [
+    (nm, f, P) => [`${nm} spends ${f} of a week's pocket money on a book. The book costs £${P}. How much pocket money does ${nm} get?`, 'the pocket money', '£'],
+    (nm, f, P) => [`${nm} has read ${f} of a book. That is ${P} pages so far. How many pages are there in the whole book?`, 'the book', 'pages'],
+    (nm, f, P) => [`${f} of the pupils in a class walk to school. ${P} pupils walk to school. How many pupils are there in the class?`, 'the class', 'pupils'],
+    (nm, f, P) => [`A water tank is ${f} full. It has ${P} litres of water in it. How many litres does the tank hold when it is full?`, 'the tank', 'litres'],
+  ];
+  function ogCtx(i) {
+    const [n, d] = ofd(2), u = rand(2, 12), P = n * u, [text, noun, unit] = OG_CTX[i == null ? rand(0, OG_CTX.length - 1) : i](pick(NAMES), `${n}/${d}`, P);
+    const r = chain(n, d, P, noun, unit, '');
+    return prob(`og:is:${i == null ? 'c' : i}:${n}/${d},${P}`, text, WHOLE, `${n}/${d} of ${noun} = ${unit === '£' ? '£' + P : P + ' ' + unit}`, [firstPart(n, d, P, noun), r], r.res);
+  }
+  // the amount given is what is LEFT, so the fraction has to be turned round first
+  const OG_LEFT = [
+    (nm, f, P) => [`${nm} spends ${f} of a birthday gift of money and has £${P} left. How much money was the gift?`, 'the money', '£', `${nm} spends ${f}. What fraction is LEFT?`],
+    (nm, f, P) => [`${nm} has read ${f} of a book. There are ${P} pages still to read. How many pages are there in the whole book?`, 'the book', 'pages', `${f} is read. What fraction is still to read?`],
+    (nm, f, P) => [`In a sale, the price of a coat is reduced by ${f}. The sale price is £${P}. What was the price before the sale?`, 'the old price', '£', `${f} of the price is taken off. What fraction of the old price do you still pay?`],
+  ];
+  function ogLeft(i) {
+    const [n, d] = i === 2 || i == null ? pick([[1, 4], [1, 5], [2, 5], [1, 3], [3, 10], [1, 10], [1, 6], [3, 8]]) : ofd(1), rn = d - n, u = rand(2, 12), P = rn * u, [text, noun, unit, ask] = OG_LEFT[i == null ? rand(0, OG_LEFT.length - 1) : i](pick(NAMES), `${n}/${d}`, P);
+    const rest = sStep({ key: 'rest', prompt: ask, answer: `${rn}/${d}`, pool: strs(`${rn}/${d}`, [`${n}/${d}`, `${d}/${rn}`, `${rn}/${d + 1}`, `${rn + 1}/${d}`]),
+      hint: `The whole is ${d}/${d}. ${d}/${d} − ${n}/${d} = ${rn}/${d}.`,
+      why: `The ${P} in the question is NOT ${n}/${d} of the whole: it is the other part. Before anything else, find which fraction the ${P} really is. The whole is ${d}/${d}, and ${n}/${d} of it has gone, so ${rn}/${d} is left.`,
+      resultText: `${rn}/${d} is left` });
+    const r = chain(rn, d, P, noun, unit, '');
+    return prob(`og:left:${i == null ? 'c' : i}:${n}/${d},${P}`, text, WHOLE, `1 − ${n}/${d} = ${rn}/${d}`, [{ steps: [rest], lines: [`so the ${P} is ${rn}/${d} of ${noun}, not ${n}/${d}`] }, r], r.res);
+  }
+  // the amount given is the whole AND a bit more
+  function ogUp() {
+    const [n, d] = pick([[1, 2], [1, 3], [1, 4], [1, 5], [2, 5], [1, 6], [3, 4], [2, 3], [3, 10], [1, 10]]), up = d + n, u = rand(2, 9), P = up * u, X = d * u;
+    const [text, noun, unit] = pick([[`A sunflower grows by ${n}/${d} of its height in one week. It is now ${P} cm tall. How tall was it at the start of the week?`, 'the old height', 'cm'],
+      [`The number of members in a club goes up by ${n}/${d}. There are now ${P} members. How many members were there before?`, 'the old number', 'members'],
+      [`The price of a ticket goes up by ${n}/${d}. The new price is £${P}. What was the price before it went up?`, 'the old price', '£']]);
+    const amt = (v) => (unit === '£' ? `£${v}` : `${v} ${unit}`);
+    const now = sStep({ key: 'now', prompt: `It went UP by ${n}/${d} of what it was. As a fraction of the ORIGINAL, the new amount is…`, answer: `${up}/${d}`, pool: strs(`${up}/${d}`, [`${n}/${d}`, `${d}/${up}`, d - n !== n ? `${d - n}/${d}` : `${up}/${d + 1}`, `${up + 1}/${d}`]),
+      hint: `The original is ${d}/${d}. Add the extra ${n}/${d}: ${d}/${d} + ${n}/${d} = ${up}/${d}.`,
+      why: `The original amount is the whole: ${d}/${d}. The increase is ${n}/${d} of that same whole, added on top. So the new amount is ${up}/${d} of the original: more than one whole, which is why the fraction is top-heavy.`,
+      resultText: `the new amount is ${up}/${d} of the original` });
+    const one = nStep({ key: 'one', prompt: `${up}/${d} of ${noun} is ${amt(P)}, so ${up} equal parts make ${P}. What is ONE part? ${P} ÷ ${up} = ?`, answer: u, pool: nums(u, [P / d === Math.floor(P / d) ? P / d : u + 2, P - up, X]), expr: `${P} ÷ ${up}`,
+      hint: `${P} ÷ ${up} = ${u}.`, why: `The ${P} is ${up} parts, not ${d}: the original ${d} parts and the ${n} extra. Sharing ${P} between all ${up} parts gives one part.`, resultText: `1/${d} of ${noun} = ${amt(u)}` });
+    const whole = cardsStep(M(X, 0, 1), { key: 'whole', final: true, prompt: `One part is ${amt(u)}. The ORIGINAL was ${d} parts (${d}/${d}). ${u} × ${d} = ?`,
+      hint: `${u} × ${d} = ${X}.`, why: `The original is ${d}/${d} of itself: ${d} parts, without the ${n} extra. Check it forwards: ${n}/${d} of ${X} is ${n * u}, and ${X} + ${n * u} = ${P}, the number in the question.`, resultText: `the original = ${amt(X)}` });
+    return prob(`og:up:${n}/${d},${P}`, text, WHOLE, `1 + ${n}/${d} = ${up}/${d}`,
+      [{ steps: [now, one, whole], lines: [`= ${up}/${d} of ${noun} is ${amt(P)}`, `1/${d} of ${noun} = ${P} ÷ ${up} = ${amt(u)}`, `the original = ${d}/${d} = ${u} × ${d} = ${amt(X)}`] }], M(X, 0, 1));
+  }
+  // two fractions go, a number is left
+  function ogTwo() {
+    for (;;) {
+      const [d1, d2] = pick([[2, 3], [2, 5], [3, 4], [4, 5], [3, 5], [2, 6], [4, 6], [2, 8], [3, 6]]);
+      const A = rfrac([d1]), B = rfrac([d2]);
+      if (val(A) + val(B) >= 0.95) continue;
+      const r1 = addSub(A, B, '+', { p: 'x' }), r2 = addSub(M(1, 0, 1), r1.res, '−', { p: 'y' });
+      const rn = r2.res.n, d = r2.res.d, u = rand(2, 6), P = rn * u;
+      if (d * u > 150) continue;
+      const [a, b] = shuffle(NAMES.slice()).slice(0, 2), nm = pick(NAMES.filter((x) => x !== a && x !== b));
+      const [text, noun, unit] = pick([[`${nm} gives ${str(A)} of a sticker collection to ${a} and ${str(B)} of it to ${b}. ${nm} has ${P} stickers left. How many stickers were in the collection at the start?`, 'the collection', 'stickers'],
+        [`On a school trip, ${str(A)} of the pupils go to the museum, ${str(B)} go to the zoo and the other ${P} pupils go to the beach. How many pupils are on the trip?`, 'the trip', 'pupils']]);
+      const first = which('first', `The ${P} is “what is left”. To find what FRACTION is left, start by finding…`, `The fraction that has gone: ${str(A)} + ${str(B)}`, [`${str(A)} × ${str(B)}`, `${P} × ${str(A)}`, `${P} ÷ ${str(B)}`],
+        `Two fractions of the same whole are taken, so add them to see how much has gone. What is left of 1 whole is the fraction that matches the ${P}.`);
+      const r = chain(rn, d, P, noun, unit, 'z');
+      return prob(`og:two:${str(A)},${str(B)}:${P}`, text, WHOLE, `(1 − ${str(A)} − ${str(B)}) of ${noun} = ${P}`,
+        [first, r1, { steps: [], lines: [`gone: ${str(r1.res)}`, `1 − ${str(r1.res)}`] }, r2, { steps: [], lines: [`left: ${str(r2.res)} of ${noun} = ${P}`] }, r], r.res);
+    }
+  }
+  // ten more guided problems, in order: the amount IS the fraction, then it is what is left, then more than the whole
+  const PS3 = [ogUnit, ogNum, () => ogCtx(0), () => ogCtx(1), () => ogCtx(2), () => ogLeft(0), () => ogLeft(1), () => ogLeft(2), ogUp, ogTwo];
+
   // twenty guided problems, in order: ten with one calculation, ten with two steps
   const PS1 = [wpTotal, wpOf, wpLeft, wpLaps, wpShare, wpRecipe, wpArea, wpPieces, wpRest, wpFurther];
   const PS2 = [threeTerm, cyclist, fence, perimeter, leftAfter, shareTotal, brackets, completePieces, restAmount, chess];
   const inOrder = (list) => { let i = 0; return () => list[i++ % list.length](); };
-  const fracProblems1 = inOrder(PS1), fracProblems2 = inOrder(PS2);
+  const fracProblems1 = inOrder(PS1), fracProblems2 = inOrder(PS2), fracProblems3 = inOrder(PS3);
   // the worksheet's own Level 5 numbers, for the tests and for anyone who wants the sheet itself
   const sheet5 = () => [
     threeTermQ(M(2, 3, 4), M(1, 5, 6), M(0, 3, 8)), bracketsQ(M(3, 1, 2), M(1, 3, 4), M(0, 7, 8)),
@@ -534,16 +636,17 @@
     () => advMulDiv('mf'), () => advMulDiv('df'), () => advMulDiv('mm'), () => advMulDiv('dm'),
     k % 2 ? threeTerm : brackets,
   ];
-  const BONUS_A = [wpShare, wpRecipe, wpArea, wpPieces, wpLaps, wpFurther];
-  const BONUS_B = [cyclist, leftAfter, restAmount, fence, shareTotal, chess];
+  // every bonus kind is taught in a guided problem level first; three papers in six work backwards
+  const BONUS_A = [wpShare, () => ogCtx(), wpArea, () => ogLeft(), wpPieces, ogUp];
+  const BONUS_B = [cyclist, leftAfter, ogTwo, fence, shareTotal, chess];
   const PAPERS = 6;
   function y7ExamPaper(k) {
     const i = ((k - 1) % PAPERS + PAPERS) % PAPERS;
     return T().examPaper({ main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]], bare: (p) => T().examFrom(p) });
   }
 
-  const api = { mixedPM, mixedPMq, advMulDiv, advQ, advSheet, sheet4, sheet5, fracProblems1, fracProblems2, y7ExamPaper,
-    _fracPS1: PS1, _fracPS2: PS2, _addSub: addSub, _mulDiv: mulDiv, _M: M };
+  const api = { mixedPM, mixedPMq, advMulDiv, advQ, advSheet, sheet4, sheet5, fracProblems1, fracProblems2, fracProblems3, y7ExamPaper,
+    _fracPS1: PS1, _fracPS2: PS2, _fracPS3: PS3, _addSub: addSub, _mulDiv: mulDiv, _M: M };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WAC = Object.assign(root.WAC || {}, api);
 })(typeof window !== 'undefined' ? window : globalThis);

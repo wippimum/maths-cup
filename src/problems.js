@@ -910,6 +910,8 @@
       // is never met for the first time in an exam.
       { id: 'y7-ps1', group: 'Problem solving · step by step', name: 'Problems 1–10: one calculation', badge: '🧩', generate: () => T.fracProblems1() },
       { id: 'y7-ps2', group: 'Problem solving · step by step', name: 'Problems 11–20: two steps', badge: '🧠', generate: () => T.fracProblems2() },
+      // Toddle Topic 1, LI4: the part is known and the whole is wanted.
+      { id: 'y7-ps3', group: 'Problem solving · step by step', name: 'Problems 21–30: find the original', badge: '🔙', generate: () => T.fracProblems3() },
       { id: 'y7-solo', group: 'Exams · no steps, just the answer', name: 'Quick paper: 10 questions', badge: '🔥', generate: examPaper(Y7X_ALL) },
       // THE EXAM: 20 questions easy to hard + 2 bonus problems (see examPaper in unaided.js).
       ...[1, 2, 3, 4, 5, 6].map((k) => EXAM('y7', k, (n) => T.y7ExamPaper(n), 'Exams · no steps, just the answer')),

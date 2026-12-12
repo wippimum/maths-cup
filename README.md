@@ -101,6 +101,7 @@ to have been taught first:
 | **Advanced × and ÷: new numbers** | mixed × fraction, mixed ÷ fraction, mixed × mixed, mixed ÷ mixed, with a *cancel before you multiply* step whenever it saves work (`6 3/7 × 2 5/12` is `15/7 × 29/4`, not `1305/84`) |
 | **Problems 1–10: one calculation** | choose the calculation, then do it: totals, what is left, a fraction of an amount, laps, sharing, recipes, area, pieces, the rest, how much further |
 | **Problems 11–20: two steps** | three terms, brackets, target minus total, panels plus a gate, perimeter, bag minus loaves, share a total, complete pieces, the rest of an amount, the chess-points puzzle |
+| **Problems 21–30: find the original** (build 59) | the school's Topic 1, LI4: the part is known and the whole is wanted. A fraction of a number, money spent, pages read, then the amount that is LEFT (turn the fraction round first), an increase (6/5 of the original), and two fractions gone with a number left |
 | **Quick paper: 10 mixed questions** | the old Exam Practice paper, now drawing on every level above |
 | **Exam 1 to Exam 6** | the format above |
 

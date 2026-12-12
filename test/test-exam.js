@@ -54,6 +54,15 @@ function truthOf(p) {
   if (/^cp:/.test(sig)) return new F(Math.floor(n[0].div(n[1]).value + 1e-12), 1);
   if (/^ra:/.test(sig)) return new F(1, 1).sub(n[1]).sub(n[2]).mul(n[0]);
   if (/^ch:/.test(sig)) { const t = quantities(g.split('loss earns 0.')[1]); return t[0].sub(t[1]).sub(t[2]).mul(2); }   // games − losses − points, doubled
+  if (/^og:/.test(sig)) {                                   // working backwards: the part ÷ the fraction it is
+    const fr = (g.match(/\d+\/\d+/g) || []).map(Q), ints = (g.replace(/\d+\/\d+/g, ' ').match(/\d+/g) || []).map(Number);
+    if (ints.length !== 1) return null;
+    const one = new F(1, 1), P = new F(ints[0], 1);
+    if (/^og:(unit|is):/.test(sig)) return P.div(fr[0]);
+    if (/^og:left:/.test(sig)) return P.div(one.sub(fr[0]));
+    if (/^og:up:/.test(sig)) return P.div(one.add(fr[0]));
+    if (/^og:two:/.test(sig)) return P.div(one.sub(fr[0]).sub(fr[1]));
+  }
   if (/^rest:/.test(sig)) { const fr = (g.match(/\d+\/\d+/g) || []).map(Q); return new F(1, 1).sub(fr[0]).sub(fr[1]); }
   return null;
 }
@@ -93,10 +102,11 @@ for (let i = 0; i < REPS; i++) {
   guided(W.mixedPM(), 'mixedPM'); guided(W.advMulDiv(), 'advMulDiv');
   W._fracPS1.forEach((gen, k) => guided(gen(), `problem ${k + 1}`));
   W._fracPS2.forEach((gen, k) => guided(gen(), `problem ${k + 11}`));
+  W._fracPS3.forEach((gen, k) => guided(gen(), `problem ${k + 21}`));
 }
-ok(W._fracPS1.length + W._fracPS2.length === 20, 'there should be twenty guided problems');
+ok(W._fracPS1.length + W._fracPS2.length === 20 && W._fracPS3.length === 10, 'there should be twenty guided problems and ten that work backwards');
 // the two problem levels walk their ten in order
-for (const lvl of ['y7-ps1', 'y7-ps2', 'y7-adv-sheet', 'y7-adv', 'y7-mixpm']) {
+for (const lvl of ['y7-ps1', 'y7-ps2', 'y7-ps3', 'y7-adv-sheet', 'y7-adv', 'y7-mixpm']) {
   const m = W.buildMatchFor('y7frac', lvl, 10);
   ok(m.length === 10, `${lvl}: a match of ${m.length}`);
   ok(new Set(m.map((p) => p.sig)).size === 10, `${lvl}: a question repeats inside one match`);
@@ -138,7 +148,7 @@ papers.forEach((paper, e) => {
 for (let a = 0; a < papers.length; a++) for (let b = a + 1; b < papers.length; b++) {
   const shared = papers[a].filter((p) => papers[b].some((q) => q.given === p.given)).length;
   ok(shared <= 4, `${exams[a].name} and ${exams[b].name} share ${shared} questions`);
-  const kind = (p) => String(p.sig).replace(/^un:/, '').split(':').slice(0, 2).join(':').replace(/^(cy|fe|pe|la|st|cp|ra|ch):.*/, '$1');
+  const kind = (p) => String(p.sig).replace(/^un:/, '').split(':').slice(0, 2).join(':').replace(/^(cy|fe|pe|la|st|cp|ra|ch):.*/, '$1').replace(/^og:is:.*/, 'og:is').replace(/^og:left:.*/, 'og:left');
   ok(kind(papers[a][20]) !== kind(papers[b][20]) && kind(papers[a][21]) !== kind(papers[b][21]), `${exams[a].name} and ${exams[b].name} have the same kind of bonus problem`);
 }
 // a seeded paper (for a printed mock) is the same every time, and hands Math.random back
@@ -155,7 +165,7 @@ for (const [id, kinds] of Object.entries(LESSONS)) for (let r = 0; r < 20; r++) 
   m.forEach((p, i) => ok(kinds[i].test(p.given), `${id} Q${i + 1}: "${p.given}" is out of place`));
 }
 const main = subj.levels.filter((l) => !l.drill), drills = subj.levels.filter((l) => l.drill);
-ok(main.length <= 14, `the fractions menu shows ${main.length} buttons: the point of the lessons was to keep it short`);
+ok(main.length <= 15, `the fractions menu shows ${main.length} buttons: the point of the lessons was to keep it short`);
 ok(drills.length === 18 && subj.levels.findIndex((l) => l.drill) === main.length, 'the drill levels should all sit together after the main list');
 
 // ---- 5. Year 7 angles on the same format
