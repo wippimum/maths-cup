@@ -135,6 +135,11 @@ main { max-width: 720px; margin: 18px auto; padding: 0 14px 60px; }
 }
 .match-dots .dot.done { background: var(--green-flash); border-color: #fff; }
 .match-dots .dot.current { background: var(--team1); color: #10231a; border-color: #fff; box-shadow: 0 0 0 4px rgba(244,196,48,.35); }
+.match-dots .dot.bonus { border-style: dashed; border-color: #ffd86b; color: #ffd86b; }
+.match-dots .dot.bonus.done, .match-dots .dot.bonus.current { color: #10231a; }
+.score-bonus { font-size: 1.05rem; margin: 2px 0 6px; }
+.score-missed { opacity: .9; margin: 0 0 8px; }
+.exam-help { background: rgba(244,196,48,.18); border-left: 4px solid #f4c430; padding: 6px 10px; border-radius: 6px; margin: 0 0 8px; font-size: .9rem; }
 
 /* ---------- problem card ---------- */
 .problem-card { text-align: center; }
@@ -549,3 +554,9 @@ button.build:hover { opacity: .85; }
 .m-note { font-size: .74rem; opacity: .75; margin: 8px 0 0; }
 .mastery.in-modal { text-align: left; margin-top: 10px; color: inherit; }
 .mastery.in-modal .m-sec { background: rgba(0,0,0,.06); border-color: rgba(0,0,0,.15); }
+
+/* ---------- drill drawer: single-skill levels, out of the way until wanted ---------- */
+.drill-drawer { flex-basis: 100%; width: 100%; margin-top: 10px; background: rgba(0,0,0,.16); border-radius: 12px; padding: 8px 12px; }
+.drill-drawer > summary { cursor: pointer; font-weight: 700; padding: 6px 2px; list-style-position: inside; }
+.drill-drawer[open] { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.drill-drawer[open] > summary, .drill-drawer .lvl-group { flex-basis: 100%; }

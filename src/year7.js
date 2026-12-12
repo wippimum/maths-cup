@@ -511,7 +511,7 @@
 
 
   // ============================================================================
-  // NO STEPS — the same questions with the scaffolding taken away.
+  // EXAM PRACTICE (was "No steps") — the same questions with the scaffolding taken away.
   //
   // Every other level walks him through: find the common denominator, rewrite, add the
   // numerators, carry, simplify. That is how you LEARN the method, but it is not how he
@@ -538,44 +538,72 @@
     return null;
   }
 
-  function unaided() {
-    const src = pick(UNAIDED_SOURCES)();
+  // EXAM PRACTICE. The level used to draw on six generators, all adding and subtracting.
+  // examFrom() takes ANY finished fractions question, from this file or the Year 6 one,
+  // and turns it into an exam question: the question whole, one answer, no walk-through.
+  //
+  //   · a number, a fraction or a mixed number is BUILT from cards, so there is nothing
+  //     to recognise in a list;
+  //   · an answer that is a choice between things already printed in the question (the
+  //     odd one out, three fractions in order) or a decimal keeps the options of its own
+  //     last step, through unaided.js. Returns null when that step cannot stand alone
+  //     (two options is a coin toss); the caller draws again.
+  const CHOICE_SIG = /^(odd|or|un:odd|un:or)[:]/;
+  function examFrom(src) {
+    if (!src || !src.steps || !src.steps.length) return null;
+    const last = src.steps[src.steps.length - 1];
     const a = readAnswer(src.answer);
-    if (!a) return unaided();                       // only questions with a clean answer
+    const isChoice = CHOICE_SIG.test(String(src.sig || '')) || /odd one out|NOT equal|Put in order/i.test(String(src.given));
+    if (!a || isChoice) {
+      const U = (root.WAC && root.WAC.unaidedFrom) ? root.WAC : require('./unaided.js');
+      if (!U.unaidedIsSelfContained(last)) return null;
+      const out = U.unaidedFrom(src);
+      return Object.assign({}, out, { subject: 'y7frac' });
+    }
     const pieces = a.n === 0 ? [String(a.w)]
       : a.w === 0 ? [String(a.n), '/', String(a.d)]
         : [String(a.w), String(a.n), '/', String(a.d)];
     // Spare cards so the number of them gives nothing away. They must not let a WRONG
     // answer be built that the check would accept — it only accepts the exact sequence,
     // so any spare is safe.
-    const spare = [...new Set([String(a.w + 1), String(a.d + 1), String(a.n + 1),
-      String(Math.max(1, a.n - 1)), String(a.d * 2)])].filter((x) => !pieces.includes(x)).slice(0, 4);
+    const spareFrom = a.n === 0
+      ? [a.w + 1, Math.max(1, a.w - 1), a.w + 2, a.w * 2, a.w + 10]
+      : [a.w + 1, a.d + 1, a.n + 1, Math.max(1, a.n - 1), a.d * 2];
+    const spare = [...new Set(spareFrom.map(String))].filter((x) => !pieces.includes(x)).slice(0, 4);
     // The whole method, kept for the Hint and "why" buttons only. The last step of each
     // guided level already carries a properly laid-out chain of working; use it. Strung
     // together, the per-step result lines read as disconnected fragments ("1/12",
     // "5 and 1/12") that help nobody.
-    const last = src.steps[src.steps.length - 1];
     const working = last.longWay
       || src.steps.map((st) => st.resultText).filter(Boolean).join('\n');
+    const truth = a.w + (a.d ? a.n / a.d : 0);
     return {
       subject: 'y7frac', sig: `un:${src.sig}`,
       given: src.given, note: src.note,
       answer: src.answer,
       steps: [buildStep({ key: 'answer',
-        prompt: `Work it out on paper, then build the answer. No steps this time — you choose what to do first.`,
+        prompt: `Exam practice. Work it out on paper, then build the answer. No steps: you choose what to do first.`,
         hint: `The answer is ${src.answer}. Step by step it goes:\n${working}`,
-        why: `In class the question arrives on its own: nobody tells you to find a common denominator first, or that this one needs a carry. Deciding the first move IS the skill, and it is the only part a guided ladder never makes you practise.\n\nIf you are stuck, the order is always the same — make the bottoms match, deal with the whole numbers and the fractions, carry or borrow if the fraction part spills over or goes below zero, then simplify. Here that gives:\n${working}`,
+        why: `In an exam the question arrives on its own: nobody tells you to find a common denominator first, or that this one needs a carry. Deciding the first move IS the skill, and it is the only part a guided ladder never makes you practise.\n\nIf you are stuck, read the question again and ask what it wants: the same value written another way, an add or a take away (make the bottoms match first), or a multiply or a divide (no common denominator needed). Finish in the form the question asks for. Here that gives:\n${working}`,
         longWay: working,
         resultText: `${src.answer}`,
         pieces, distractors: spare, isAnswer: true,
         check: (raw) => {
           const q = parseNumberList(String(raw).replace(/\//g, ' '));
-          const wrong = { correct: false, id: 'mixed-form', ctx: { whole: a.w, n: a.n, d: a.d } };
-          if (a.n === 0) return q.length === 1 && q[0] === a.w ? { correct: true } : wrong;
-          if (a.w === 0) return q.length === 2 && q[0] === a.n && q[1] === a.d ? { correct: true } : wrong;
-          return q.length === 3 && q[0] === a.w && q[1] === a.n && q[2] === a.d ? { correct: true } : wrong;
+          const exact = a.n === 0 ? (q.length === 1 && q[0] === a.w)
+            : a.w === 0 ? (q.length === 2 && q[0] === a.n && q[1] === a.d)
+              : (q.length === 3 && q[0] === a.w && q[1] === a.n && q[2] === a.d);
+          if (exact) return { correct: true };
+          const v = q.length === 1 ? q[0] : (q.length === 2 && q[1]) ? q[0] / q[1]
+            : (q.length === 3 && q[2]) ? q[0] + q[1] / q[2] : NaN;
+          if (Math.abs(v - truth) < 1e-9) return say('That has the right value, but it is not finished. Read the question again: which form does it ask for? In an exam the mark goes to the finished form.');
+          return say('Not yet. Go back over each line of your working on paper. If you are stuck, tap Hint for the method.');
         } })],
     };
+  }
+
+  function unaided() {
+    return examFrom(pick(UNAIDED_SOURCES)()) || unaided();
   }
 
 
@@ -912,7 +940,7 @@
   }
 
   const api = { equivMissing, cancelDown, y7OrderFractions, restFraction, timesFraction, fracDecimal, improperLowestTerms, multMixed, divideFractions, oddOneOut,
-    sameDenTopHeavy, sameDenMixed, carryMixed, borrowMixed, mixedPlusFraction, unaided,
+    sameDenTopHeavy, sameDenMixed, carryMixed, borrowMixed, mixedPlusFraction, unaided, examFrom,
     borrowFromWhole, borrowMixedPair, borrowOrNot };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WAC = Object.assign(root.WAC || {}, api);

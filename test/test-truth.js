@@ -6,7 +6,7 @@
 const path = '../src/';
 const W = {};
 for (const f of ['numbers', 'format', 'fraction', 'parser', 'explanations', 'figures', 'steps', 'topics',
-  'topics2', 'topics3', 'topics4', 'topics5', 'primes', 'coords', 'numeracy1', 'algebra1', 'curriculum1', 'curriculum2', 'year7', 'computing7', 'geometry7', 'unaided', 'harder', 'harder2',
+  'topics2', 'topics3', 'topics4', 'topics5', 'primes', 'coords', 'numeracy1', 'algebra1', 'curriculum1', 'curriculum2', 'year7', 'fracexam7', 'computing7', 'geometry7', 'unaided', 'harder', 'harder2',
   'bidmas', 'solving', 'problems']) {
   Object.assign(W, require(path + f + '.js'));
 }
@@ -237,34 +237,53 @@ const CASES = {
       if (m) return Number(m[1]) / Number(m[2]);
       return Number(t);
     };
-    const p = W.buildSolveLesson ? W.buildMatchFor('y7frac', 'y7-solo', 1)[0] : null;
-    if (!p) { bad('y7-solo did not build'); return; }
-    if (p.steps.length === 1) ok(); else bad(`y7-solo: ${p.steps.length} steps — the whole point is that there is one`);
+    // The quick paper draws on every guided level of the tile. The 22-question exams have their own suite, test-exam.js.
+    const PAPERS = ['y7-solo'];
+    const lvl = PAPERS[Math.floor(Math.random() * PAPERS.length)];
+    const p = W.buildSolveLesson ? W.buildMatchFor('y7frac', lvl, 1)[0] : null;
+    if (!p) { bad(`${lvl} did not build`); return; }
+    if (p.steps.length === 1) ok(); else bad(`${lvl}: ${p.steps.length} steps — the whole point is that there is one`);
     const st = p.steps[0];
-    if (st.check(String(p.answer).replace('/', ' / ')).correct) ok();
-    else bad(`y7-solo: rejects its own answer ${p.answer} for "${p.given}"`);
-    // finished: lowest terms, and never left top-heavy
+    // cards are tapped one at a time ("3 1 / 4"); an option is tapped whole
+    const own = st.pool ? String(p.answer) : String(p.answer).replace('/', ' / ');
+    if (st.check(own).correct) ok();
+    else bad(`${lvl}: rejects its own answer ${p.answer} for "${p.given}"`);
+    // finished: lowest terms, and never left top-heavy — unless top-heavy is what the
+    // question asks for, or the fractions in the answer are the question's own (ordering,
+    // odd one out), which are written back exactly as they were printed
+    const asksImproper = /improper fraction$/.test(String(p.given).trim());
+    const quoted = !!st.pool && /Put in order|NOT equal/.test(p.given);
     const f = String(p.answer).match(/(\d+)\/(\d+)/);
-    if (f && gcd(Number(f[1]), Number(f[2])) !== 1) bad(`y7-solo: ${p.answer} is not in its lowest terms`); else ok();
-    if (f && Number(f[1]) >= Number(f[2])) bad(`y7-solo: ${p.answer} is still improper`); else ok();
+    if (!quoted && f && gcd(Number(f[1]), Number(f[2])) !== 1) bad(`${lvl}: ${p.answer} is not in its lowest terms`); else ok();
+    if (!quoted && !asksImproper && f && Number(f[1]) >= Number(f[2])) bad(`${lvl}: ${p.answer} is still improper`); else ok();
     // a near miss must NOT be accepted
     const a = String(p.answer).match(/^(\d+) (\d+)\/(\d+)$/);
-    if (a) {
+    if (a && !st.pool) {
       if (!st.check(`${Number(a[1]) + 1} ${a[2]} / ${a[3]}`).correct) ok();
-      else bad(`y7-solo: accepts a wrong whole number for ${p.answer}`);
+      else bad(`${lvl}: accepts a wrong whole number for ${p.answer}`);
       if (a[2] === a[3] || !st.check(`${a[1]} ${a[3]} / ${a[2]}`).correct) ok();
-      else bad(`y7-solo: accepts the fraction upside down for ${p.answer}`);
+      else bad(`${lvl}: accepts the fraction upside down for ${p.answer}`);
+      // the right value in an unfinished form is still not the answer
+      const top = Number(a[1]) * Number(a[3]) + Number(a[2]);
+      if (!st.check(`${top} / ${a[3]}`).correct) ok();
+      else bad(`${lvl}: accepts ${top}/${a[3]} where ${p.answer} was asked for`);
+    }
+    const fr = String(p.answer).match(/^(\d+)\/(\d+)$/);
+    if (fr && !st.pool) {
+      if (!st.check(`${Number(fr[1]) * 2} / ${Number(fr[2]) * 2}`).correct) ok();
+      else bad(`${lvl}: accepts an unsimplified ${p.answer}`);
     }
     // the maths, re-derived from the question text
-    const gv = String(p.given).replace(/^Work out\s+/, '').trim();
-    const parts = gv.split(/\s([+\u2212])\s/);
-    if (parts.length === 3) {
-      const truth = parts[1] === '+' ? val(parts[0]) + val(parts[2]) : val(parts[0]) - val(parts[2]);
-      if (Math.abs(val(p.answer) - truth) > 1e-9) bad(`y7-solo: "${gv}" claims ${p.answer}, truth ${truth}`); else ok();
+    const gv = String(p.given).replace(/^Work out\s+/, '').replace(/\s+\(simplest form\)$/, '').trim();
+    const parts = gv.split(/\s([+\u2212×÷])\s/);
+    if (parts.length === 3 && [parts[0], parts[2]].every((x) => /^\d+( \d+\/\d+)?$|^\d+\/\d+$/.test(x.trim()))) {
+      const x = val(parts[0]), y = val(parts[2]);
+      const truth = parts[1] === '+' ? x + y : parts[1] === '×' ? x * y : parts[1] === '÷' ? x / y : x - y;
+      if (Math.abs(val(p.answer) - truth) > 1e-9) bad(`${lvl}: "${gv}" claims ${p.answer}, truth ${truth}`); else ok();
     }
     // help on request: the full working must still be behind Hint / why
-    if (/=/.test(st.longWay || '')) ok(); else bad(`y7-solo: no worked chain behind the hint for "${p.given}"`);
-    if ((st.hint || '').includes(String(p.answer))) ok(); else bad('y7-solo: the hint does not give the answer');
+    if (/[=→]/.test(st.longWay || '')) ok(); else bad(`${lvl}: no worked chain behind the hint for "${p.given}"`);
+    if ((st.hint || '').includes(String(p.answer))) ok(); else bad(`${lvl}: the hint does not give the answer`);
   },
   // ---- the Problem Solving ladder actually climbs ----
   // A lesson that gets easier half way through tells the child they have gone

@@ -63,7 +63,74 @@ the two below it"), and the **three-term** questions from the phone photos
 | **What fraction is left?** (CGP 5.4) | "½ walk, ⅕ catch the bus, the rest come by car" |
 | **Multiplying fractions** (CGP 5.5) | × a unit fraction is ÷, whole × fraction, "3/5 of 20", fraction × fraction |
 | **Fractions ↔ decimals** (CGP 5.6) | via 10, 100, 1000; terminating or recurring; decimal back to a fraction |
-| **No steps — just the answer** 🔥 | the same questions with the scaffolding removed |
+| **Quick paper** 🔥 and **Exam 1 to 6** 🎓 | every level with the scaffolding removed: see *The exam format* below |
+
+### 🎓 The exam format (builds 57 and 58)
+
+An exam is **20 questions + 2 bonus problems**, the same shape in every topic that adopts it:
+
+- **20 questions in order of difficulty.** Question 1 is the gentlest technique of the
+  topic, question 20 the hardest. Every one is bare: the question whole, one answer, no
+  walk-through.
+- **2 bonus problem-solving questions**, asked last and marked on their own line, so the
+  mark out of 20 means the same on every paper.
+- **Six shadow papers per topic, fresh numbers at every sitting.** A paper can be sat as
+  often as you like and never learnt by heart. The six share the blueprint and differ in
+  their bonus problems. (`examPaper` still takes an optional `seed` for a fixed paper,
+  for a printed mock.)
+- **Marked like an exam.** A question counts only if it is right first time with no
+  help. Hint, Why and the long way still open (a stuck child should finish the question)
+  but the question then stops counting, and the screen says so. The result reads
+  `18 / 20`, `★ Bonus 2 / 2`, `Go back over: Q3, Q5`.
+
+The engine is `examPaper({ seed, main, bonus, bare })` in `src/unaided.js`. A topic adopts
+the format by supplying 20 generators in order and 2 problem generators, and listing
+`EXAM(key, k, paper, group)` levels in `src/problems.js`; the app reads the level's `len`
+and `exam` fields and needs no other change. `node test/test-exam.js` checks the shape,
+that a second sitting is a different paper, and recomputes every answer with exact
+fractions from the words of the question.
+
+**Year 7 fractions is the first topic on it**, built from the five-level *Year 7 /
+Fractions Practice* worksheet (`src/fracexam7.js`), which also added what the exam needs
+to have been taught first:
+
+| Level | What it is |
+|---|---|
+| **Mixed ± mixed, different denominators** | the worksheet's Level 3: `3 2/3 + 1 3/4`, `10 2/9 − 4 7/12`, where neither denominator divides the other |
+| **Advanced × and ÷: the worksheet, Q1–Q8 (+2)** | the worksheet's Level 4 in its own order, then two more like it |
+| **Advanced × and ÷: new numbers** | mixed × fraction, mixed ÷ fraction, mixed × mixed, mixed ÷ mixed, with a *cancel before you multiply* step whenever it saves work (`6 3/7 × 2 5/12` is `15/7 × 29/4`, not `1305/84`) |
+| **Problems 1–10: one calculation** | choose the calculation, then do it: totals, what is left, a fraction of an amount, laps, sharing, recipes, area, pieces, the rest, how much further |
+| **Problems 11–20: two steps** | three terms, brackets, target minus total, panels plus a gate, perimeter, bag minus loaves, share a total, complete pieces, the rest of an amount, the chess-points puzzle |
+| **Problems 21–30: find the original** (build 59) | the school's Topic 1, LI4: the part is known and the whole is wanted. A fraction of a number, money spent, pages read, then the amount that is LEFT (turn the fraction round first), an increase (6/5 of the original), and two fractions gone with a number left |
+| **Quick paper: 10 mixed questions** | the old Exam Practice paper, now drawing on every level above |
+| **Exam 1 to Exam 6** | the format above |
+
+A word problem is never met for the first time in an exam: every kind of bonus question
+is one of the twenty guided problems with its steps removed.
+
+**Five lessons and a drill drawer (build 58).** The tile had grown to 28 buttons, one per
+sub-skill. The steps inside a question are still one move each; it was the *menu* that
+was cut too fine. It now shows fourteen:
+
+| On the menu | What it holds |
+|---|---|
+| **Lesson 1** equivalent, simplify, order, decimals | ten questions climbing through the four |
+| **Lesson 2** mixed ↔ improper | both directions, lowest terms, the odd one out |
+| **Lesson 3** adding, with carrying | same denominator → carrying → different denominators |
+| **Lesson 4** subtracting, with borrowing | a whole take a fraction → borrowing → different denominators |
+| **Lesson 5** multiplying and dividing | fraction of an amount → mixed × and ÷ → the worksheet's Level 4 |
+| **Problems 1–10**, **Problems 11–20** | the guided problems |
+| **Quick paper**, **Exam 1 to 6** | no steps |
+
+All eighteen single-skill levels are still there under **🔧 Drill one skill**, a drawer
+at the foot of the list, for when an exam's "go back over" points at one weakness.
+A level joins the drawer with `drill: true`; a lesson is `LESSON(id, group, name, badge,
+[ten generators in order])` in `src/problems.js`.
+
+**Year 7 angles is the second topic on the format** (build 58): six exams built from the
+tile's own guided levels, notation first and the algebra last. That topic has no word
+problems, so its two bonus questions are the multi-step ones: a chain of facts through
+a triangle, or an equation. An angle exam asks for the angle, not the written reason.
 
 **Checked against the CGP book's Section 5 (Fractions)**, now readable from the family's Drive:
 the six bold rows above are the parts of the section the tile did not reach, added as 16 levels
@@ -77,7 +144,7 @@ divide. Borrowing keeps three rows of its own, because it is the lesson he is on
 
 Two dips in the step count are deliberate. *A whole take a fraction* is shorter than the
 carrying level before it but is the gateway to borrowing and belongs beside it, and
-*No steps* is one step because removing the scaffolding **is** the difficulty.
+*Exam Practice* is one step because removing the scaffolding **is** the difficulty.
 
 
 **The unguided level.** Every other level walks through the method — find the common
@@ -85,9 +152,14 @@ denominator, rewrite, carry, simplify. That is how the method is learnt, but it 
 how he is asked in class, where a question arrives on its own and the first move has to
 come out of his own head. A child can look fluent all the way down a guided ladder and
 still stall on a bare question, because choosing where to start was never his job.
-**No steps — just the answer** gives the question and asks only for the finished answer,
-built from cards rather than picked from a list, so there is nothing to recognise
-between. The full worked solution stays behind the **Hint** and **Why?** buttons: help
+**Exam Practice** (called *No steps — just the answer* until build 56) gives the question
+and asks only for the finished answer, built from cards rather than picked from a list, so
+there is nothing to recognise between. Until build 56 it was one level drawing on six
+adding-and-subtracting generators; it now draws on every guided level of the tile, as one quick paper and six exams, so equivalent fractions, ordering, multiplying, dividing and
+decimals are examined too. Ordering, the odd one out and decimal answers keep their
+options, because the answer there is a choice between things printed in the question. A
+built answer with the right value in the wrong form (`7/4` for `1 3/4`, `6/8` for `3/4`) is
+refused with "right value, not finished". The full worked solution stays behind the **Hint** and **Why?** buttons: help
 on request, not help by default.
 
 **Every level ends on "in its simplest form", and offers the unsimplified answer as a
@@ -248,7 +320,7 @@ on are the school's own topic numbers, shown on each tile.
 **Bold** entries are the ones built from the unit plans after an audit found the app had
 drifted from the course.
 
-### 🔥 "No steps — just the answer"
+### 🔥 "Exam Practice: no steps, just the answer"
 
 Every topic has one, at the end of its ladder. It draws a question from that topic's own
 levels and removes the scaffolding: the question is shown whole, and only the answer is

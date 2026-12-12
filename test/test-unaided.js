@@ -1,4 +1,5 @@
-/* test-unaided.js — the "No steps — just the answer" level of every topic.
+/* test-unaided.js — the "Exam Practice: no steps, just the answer" level of every topic
+   (called "No steps — just the answer" until build 56).
 
    These levels remove the scaffolding: one question, one answer, no walk-through. That
    makes them easy to get subtly wrong in ways the other suites would not catch, because
@@ -17,7 +18,7 @@
 const path = '../src/';
 const W = {};
 for (const f of ['numbers', 'format', 'fraction', 'mathfmt', 'unaided', 'parser', 'explanations', 'figures', 'steps', 'topics',
-  'topics2', 'topics3', 'topics4', 'topics5', 'primes', 'coords', 'numeracy1', 'algebra1', 'curriculum1', 'curriculum2', 'year7', 'computing7', 'geometry7',
+  'topics2', 'topics3', 'topics4', 'topics5', 'primes', 'coords', 'numeracy1', 'algebra1', 'curriculum1', 'curriculum2', 'year7', 'fracexam7', 'computing7', 'geometry7',
   'harder', 'harder2', 'bidmas', 'solving', 'problems']) {
   Object.assign(W, require(path + f + '.js'));
 }
@@ -29,7 +30,10 @@ const ok = () => { checks++; };
 const solo = [];
 for (const s of W.SUBJECTS) {
   const ls = s.levels.filter((l) => /-solo$/.test(l.id));
-  if (ls.length > 1) bad(`${s.id} has ${ls.length} no-steps levels — there should be exactly one`);
+  // One per topic. (The 22-question exams are separate levels: see test-exam.js.)
+  const want = 1;
+  if (ls.length > want) bad(`${s.id} has ${ls.length} no-steps levels — there should be ${want}`);
+  for (const l of ls) if (!/Exam|Quick paper/.test(`${l.group || ''} ${l.name}`)) bad(`${l.id} is not labelled Exam Practice`);
   for (const l of ls) solo.push({ subject: s.id, level: l.id, year: s.year || 6 });
 }
 if (!solo.length) bad('no no-steps levels found at all');
