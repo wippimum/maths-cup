@@ -192,7 +192,7 @@ for (let i = 0; i < REPS; i++) {
 {
   const P = require(path + 'problems.js'), subj = P.SUBJECTS.find((s) => s.id === 'y7shape'), exams = subj.levels.filter((l) => /^s7-exam/.test(l.id));
   eq(exams.map((l) => l.id), [1, 2, 3, 4, 5, 6].map((k) => `s7-exam${k}`), 'six Quadrilaterals exams');
-  const SELF = /^Which shape is this\?|^Name this quadrilateral|How many lines of symmetry|order of rotational symmetry|“.+”|Find (the missing angle )?[a-z]\b/;
+  const SELF = /^Which shape is this\?|^Name this quadrilateral from its marks\.$|How many lines of symmetry|order of rotational symmetry|“.+”|Find (the missing angle )?[a-z]\b/;
   for (const l of exams) for (let r = 0; r < 12; r++) {
     const paper = P.buildMatchFor('y7shape', l.id);
     ok(paper.length === 22 && paper.slice(20).every((p) => p.bonus) && paper.slice(0, 20).every((p) => !p.bonus), `${l.name}: not 20 + 2`);

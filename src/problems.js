@@ -691,17 +691,41 @@
   // Some guided questions keep their real question in a step ("So how many lines of symmetry?",
   // the statement to judge, the clues). With the steps gone the exam must say it in the question.
   const rightOf = (st) => st.pool.find((v) => { try { return st.check(v).correct; } catch (e) { return st.check([v]).correct; } });
-  const S7 = { tree: () => T.shapeTree(true), asn: () => T.shapeASN(true),
-    notes: () => { for (;;) { const p = T.lessonQuad(); if (/^Which shape is this\?/.test(p.given)) return p; } },
+  const NAMED = (p) => Object.assign({}, p, { typeWord: true });
+  const S7 = { tree: () => NAMED(Object.assign(T.shapeTree(true), { given: 'Name this quadrilateral from its marks.' })), asn: () => T.shapeASN(true),
+    notes: () => { for (;;) { const p = T.lessonQuad(); if (/^Which shape is this\?/.test(p.given)) return NAMED(p); } },
     sym: () => { const p = T.shapeSym(true); return Object.assign({}, p, { sig: `${p.sig}:turn`, given: `${p.given.split('.')[0]}. What is its order of rotational symmetry?`, answer: String(p.answer).replace(/\D/g, '') }); },
     lines: () => { const p = T.shapeSym(true), steps = p.steps.slice(0, -1), last = steps[steps.length - 1]; return Object.assign({}, p, { sig: `${p.sig}:lines`, steps, given: `${p.given.split('.')[0]}. How many lines of symmetry does it have?`, answer: String(rightOf(last)) }); },
     tf: () => { const p = T.shapeTF(), last = p.steps[p.steps.length - 1]; return Object.assign({}, p, { sig: `${p.sig}:${last.prompt}`, given: `${p.given} ${last.prompt}` }); },
     clue: () => { const p = T.shapeClues(), last = p.steps[p.steps.length - 1], clues = p.steps.map((s) => (String(s.prompt).match(/“[^”]+”/) || [''])[0]).filter(Boolean);
-      last.pool = p.steps[0].pool.slice(); return Object.assign({}, p, { given: `Which quadrilateral am I? ${clues.join(' ')}` }); },
+      last.pool = p.steps[0].pool.slice(); return Object.assign({}, p, { typeWord: true, given: `Which quadrilateral am I? ${clues.join(' ')}` }); },
     qa: () => T.quadAngles(), par: () => T.quadSpecial('parallelogram'), rh: () => T.quadSpecial('rhombus'), kite: () => T.quadSpecial('kite'), kite2: () => T.quadSpecial('kite2'), iso: () => T.quadSpecial('isotrap'), trap: () => T.quadSpecial('trap'), rtrap: () => T.quadSpecial('righttrap') };
   const y7ShapeExam = (k) => T.examPaper({ typed: true,
     main: [S7.notes, S7.notes, S7.tree, S7.tree, S7.lines, S7.sym, S7.tf, S7.tf, S7.asn, S7.asn, S7.clue, S7.clue, S7.qa, S7.par, S7.iso, S7.rtrap, S7.kite, S7.qa, k % 2 ? S7.par : S7.iso, k % 2 ? S7.kite : S7.rtrap],
     bonus: k % 3 === 0 ? [S7.trap, S7.kite2] : k % 3 === 1 ? [S7.rh, S7.trap] : [S7.kite2, S7.rh] });
+  // THE MIXED PAPER (build 69). A school exam does not announce its topic: the child has to
+  // recognise the method first. Each mixed paper takes whole questions out of freshly built
+  // topic exams, so every question is already bare, typed where it can be, and tested there.
+  // A topic exam climbs from slot 1 to slot 20, so the slot a question came from is its
+  // difficulty, and the mixed paper is sorted by it: easy questions of every topic first.
+  const MIX_TOPICS = [
+    { id: 'y7frac', n: 3, paper: (k) => T.y7ExamPaper(k) }, { id: 'y7alg', n: 4, paper: (k) => T.algExamPaper(k) }, { id: 'y7est', n: 2, paper: (k) => T.estExamPaper(k) },
+    { id: 'y7seq', n: 3, paper: (k) => T.seqExamPaper(k) }, { id: 'y7ang', n: 2, paper: (k) => y7AngExam(k) }, { id: 'y7shape', n: 1, paper: (k) => y7ShapeExam(k) },
+    { id: 'y7num', n: 2, paper: (k) => T.numExamPaper(k) }, { id: 'y7eq', n: 3, paper: (k) => T.eqExamPaper(k) }];
+  function y7MixExam(k) {
+    const rnd = (n) => Math.floor(Math.random() * n), picks = [], bonus = [];
+    MIX_TOPICS.forEach((tp, ti) => {
+      const src = tp.paper(1 + rnd(6)), band = 20 / tp.n;
+      for (let j = 0; j < tp.n; j++) { const slot = Math.min(19, Math.floor(j * band + ((k * 3 + ti * 2 + j) % Math.max(1, Math.floor(band))))); picks.push({ q: src[slot], slot, ti }); }
+      bonus.push(src[20 + ((k + ti) % 2)]);
+    });
+    picks.sort((a, b) => a.slot - b.slot || ((a.ti + k) % 8) - ((b.ti + k) % 8));
+    // no two neighbours from one topic where it can be avoided
+    for (let i = 1; i < picks.length - 1; i++) if (picks[i].ti === picks[i - 1].ti) { const j = picks.findIndex((p, x) => x > i && p.ti !== picks[i].ti); if (j > 0) { const t = picks[i]; picks[i] = picks[j]; picks[j] = t; } }
+    const b1 = (k * 3) % 8, b2 = (b1 + 3 + (k % 2)) % 8;
+    return [...picks.map((p, i) => Object.assign({}, p.q, { examNo: i + 1, bonus: false, topic: MIX_TOPICS[p.ti].id })),
+      ...[b1, b2].map((ti, i) => Object.assign({}, bonus[ti], { examNo: 21 + i, bonus: true, topic: MIX_TOPICS[ti].id }))];
+  }
   const EXAM = (key, k, paper, group) => ({ id: `${key}-exam${k}`, group, name: `Exam ${k}`, badge: '🎓', len: 22, exam: { main: 20, bonus: 2 },
     build: (n) => { const all = paper(k); return n ? all.slice(0, n) : all; },
     generate: () => { const all = paper(k); return all[Math.floor(Math.random() * all.length)]; } });
@@ -974,6 +998,7 @@
       { id: 'alg7-sub2', group: 'Drill · substitution', drill: true, name: 'Two letters: 3a + 2b', badge: '2️⃣', generate: () => (Math.random() < 0.7 ? T.substitute(false) : T.substituteHarder()) },
       { id: 'alg7-pow', group: 'Drill · substitution', drill: true, name: 'Powers: mn² and m − n²', badge: '²', generate: () => T.subPowers() },
       { id: 'alg7-neg', group: 'Drill · substitution', drill: true, name: 'Substituting negatives: 3a − 2b, (−4)², 2abc', badge: '±', generate: () => (Math.random() < 0.4 ? T.substitute(true) : T.algSubNeg()) },
+      { id: 'alg7-frac', group: 'Drill · substitution', drill: true, name: 'The letter is a fraction: x = 3/4', badge: '¾', generate: () => T.algSubFrac() },
       { id: 'alg7-form', group: 'Drill · substitution', drill: true, name: 'Real formulas: v = u + at', badge: '🚀', generate: () => T.subFormula() },
     ] },
     // Year 7 Topic 4: Sequences, built from the class book and the two revision sheets.
@@ -1145,6 +1170,9 @@
     // COMPUTING, not maths: the Year 7 Computing Term 1 test, built from the school's
     // revision poster (see computing7.js). Seven sections, each LEARN → PRACTISE → REAL
     // LIFE, then the mixed test. `group` puts a section heading above each ladder.
+    { id: 'y7mix', year: 7, name: 'Mixed papers: all seven topics', icon: '🏆', blurb: 'Like the real exam: fractions, algebra, estimation, sequences, angles and shapes, number and equations in one paper, in no announced order. Six papers of 20 + 2, fresh numbers every time.', levels: [
+      ...[1, 2, 3, 4, 5, 6].map((k) => Object.assign(EXAM('mix7', k, y7MixExam, 'Mixed papers · 20 questions + 2 bonus, no steps'), { name: `Mixed paper ${k}` })),
+    ] },
     { id: 'y7comp', year: 7, tag: 'Computing', name: 'Computing · Term 1 Test', icon: '💻', blurb: 'COMPUTING, not maths. Hardware, storage, units, data, spreadsheets, formulas and fair data — the whole revision poster.', levels: [
       { id: 'cs1-learn', group: '1 · Hardware and Software', name: 'Learn: hardware & software', badge: '📘', generate: () => T.csHwLearn() },
       { id: 'cs1-sort', group: '1 · Hardware and Software', name: 'Sort it: hardware, system, application', badge: '🗂️', generate: () => T.csHwSort() },

@@ -474,12 +474,38 @@
     ], [e, `= ${a} × ${x} ${plus ? '+' : MI} ${b} × ${br(y)}²`, `= ${t1} ${plus ? '+' : MI} ${b} × ${sq}`, `= ${t1} ${plus ? '+' : MI} ${t2}`, `= ${n2(v)}`]);
   }
 
+  // ============================================================ substitution: the letter stands for a fraction
+  const FRAC_KINDS = ['lin', 'two', 'sq'];
+  function algSubFrac(kind) {
+    const kd = kind || pick(FRAC_KINDS), d = pick([2, 3, 4, 5]), L = pick(['x', 'n', 'p', 't']);
+    if (kd === 'sq') {
+      return finish(`sf:sq:${L},${d}`, `If ${L} = 1/${d}, work out  ${L}²`, `1/${d * d}`, [
+        sStep({ key: 'mean', prompt: `${L}² means ${L} × ${L}. Which multiplication is that here?`, answer: `1/${d} × 1/${d}`, wrongs: [`1/${d} × 2`, `1/${d} + 1/${d}`, `2/${d}`], hint: `1/${d} × 1/${d}.`, why: `Squaring multiplies a number by itself, whatever kind of number it is.`, resultText: `${L}² = 1/${d} × 1/${d}` }),
+        sStep({ key: 'ans', prompt: `Multiply the tops, multiply the bottoms:  1/${d} × 1/${d} = ?`, answer: `1/${d * d}`, wrongs: [`2/${d}`, `1/${2 * d}`, `2/${2 * d}`, `1/${d}`], hint: `1 × 1 = 1 and ${d} × ${d} = ${d * d}.`, why: `Squaring a fraction smaller than 1 makes it smaller: 1/${d * d} is less than 1/${d}.`, resultText: `${L}² = 1/${d * d}` }),
+      ], [`${L}²`, `= 1/${d} × 1/${d}`, `= 1/${d * d}`]);
+    }
+    const num0 = d === 2 ? 1 : rand(1, d - 1), k = d * rand(2, 6), part = k / d, t1 = part * num0, fr = `${num0}/${d}`;
+    const s1 = nStep({ key: 'part', prompt: `${k}${L} means ${k} × ${fr}. Start with one ${['', '', 'half', 'third', 'quarter', 'fifth'][d]} of ${k}:  ${k} ÷ ${d} = ?`, answer: part, wrongs: [k * d, k - d, k + d], expr: `${k} ÷ ${d}`, hint: `${k} ÷ ${d} = ${part}.`, why: `Multiplying by ${fr} means finding ${fr} of the number: divide by the bottom, then multiply by the top.`, resultText: `1/${d} of ${k} = ${part}` });
+    const s2 = num0 === 1 ? [] : [nStep({ key: 't1', prompt: `Now ${num0} of those parts:  ${part} × ${num0} = ?`, answer: t1, wrongs: [part + num0, k * num0], expr: `${part} × ${num0}`, hint: `${part} × ${num0} = ${t1}.`, why: `${fr} is ${num0} lots of 1/${d}.`, resultText: `${k}${L} = ${t1}` })];
+    if (kd === 'lin') {
+      const c = rand(1, 9), plus = Math.random() < 0.6, v = plus ? t1 + c : t1 - c, e = `${k}${L} ${plus ? '+' : MI} ${c}`;
+      return finish(`sf:lin:${L},${k},${fr},${plus ? c : -c}`, `If ${L} = ${fr}, work out  ${e}`, v, [s1, ...s2,
+        nStep({ key: 'ans', prompt: `${k}${L} = ${t1}. Now ${t1} ${plus ? '+' : MI} ${c} = ?`, answer: v, wrongs: [plus ? t1 - c : t1 + c, k + c], expr: `${t1} ${plus ? '+' : MI} ${c}`, hint: `${t1} ${plus ? '+' : MI} ${c} = ${n2(v)}.`, why: `The multiplication comes before the ${plus ? 'addition' : 'subtraction'}.`, resultText: `${e} = ${n2(v)}` }),
+      ], [e, `= ${k} × ${fr} ${plus ? '+' : MI} ${c}`, `= ${t1} ${plus ? '+' : MI} ${c}`, `= ${n2(v)}`]);
+    }
+    const y = rand(2, 6), v = t1 * y;
+    return finish(`sf:two:${k},${fr},${y}`, `If x = ${fr} and y = ${y}, work out  ${k}xy`, v, [
+      Object.assign(s1, { prompt: s1.prompt.replace(`${k}${L} means`, `${k}xy means ${k} × x × y. Take ${k} × x first: that is`) }), ...s2,
+      nStep({ key: 'ans', prompt: `${k}x = ${t1}. Now times y:  ${t1} × ${y} = ?`, answer: v, wrongs: [t1 + y, k * y, v + t1], expr: `${t1} × ${y}`, hint: `${t1} × ${y} = ${v}.`, why: `Letters side by side are multiplied, in any order you like. Starting with the fraction keeps the numbers small.`, resultText: `${k}xy = ${v}` }),
+    ], [`${k}xy`, `= ${k} × ${fr} × ${y}`, `= ${t1} × ${y}`, `= ${v}`]);
+  }
+
   // ============================================================ the exam: 20 + 2
   const col = (t) => () => algCollect(t);
   const EXAM_MAIN = (k) => [
     () => T().notation(), () => T().notation(), () => algProduct(1, ['ka', 'ak', 'ab', 'div']), () => algProduct(1, ['aa', 'sum', 'aaa']), () => algWords(pick(['more', 'fewer', 'twice', 'half', 'times'])),
     () => algProduct(2), col(1), col(2), col(3), () => algExpand(k % 2 ? 'coef' : 'neg'),
-    col(4), col(5), () => algExpand(k % 2 ? 'term' : 'letter'), () => T().substitute(false), subPowers,
+    col(4), col(5), () => algExpand(k % 2 ? 'term' : 'letter'), () => (k % 3 ? T().substitute(false) : algSubFrac(k === 3 ? 'lin' : 'two')), subPowers,
     () => T().substituteHarder(), () => (k % 2 ? T().substitute(true) : algSubNeg(['axby2', 'ksq', 'abc'][(k / 2) % 3])), () => subFormula(pick(['v', 'A', 'P'])), () => subFormula(pick(['S', 'f', 's'])),
     () => algExpandSimplify(['plus', 'minus', 'lead', 'two', 'minus', 'lead'][k - 1]),
   ];
@@ -490,7 +516,7 @@
     return T().examPaper({ typed: true, main: EXAM_MAIN(i + 1), bonus: [BONUS_A[i], BONUS_B[i]] });
   }
 
-  const api = { algSubNeg, _algSubNegKinds: NEG_KINDS, algExpand, algExpandSimplify, _algExpandKinds: { EXPANDS, SIMPS }, algCollect, algProduct, algWords, subOne, subPowers, subFormula, algProblems, algExamPaper, pRule,
+  const api = { algSubFrac, _algSubFracKinds: FRAC_KINDS, algSubNeg, _algSubNegKinds: NEG_KINDS, algExpand, algExpandSimplify, _algExpandKinds: { EXPANDS, SIMPS }, algCollect, algProduct, algWords, subOne, subPowers, subFormula, algProblems, algExamPaper, pRule,
     _algProblems: PROBLEMS, _algWordKinds: WORD_KINDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WAC = Object.assign(root.WAC || {}, api);

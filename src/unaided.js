@@ -86,6 +86,7 @@
     list: ' Put a comma between the numbers.',
     primes: ' Put × between the primes and use the ▢² ▢³ keys for powers.',
     expr: ' Type it the way you would write it, like 3x + 2.',
+    word: ' Type the name of the shape with the keyboard. Spelling counts.',
   };
   const DIGITS = ['7', '8', '9', '4', '5', '6', '1', '2', '3'];
   const SPACE = { label: '␣', tok: ' ' }, COMMA = { label: ',', tok: ', ' };
@@ -152,6 +153,8 @@
     const agrees = (v) => { try { return st.check(v).correct === true; } catch (e) { return false; } };
     if (!(agrees(String(prob.answer)) || (numeric && (agrees(core) || agrees(core.replace('−', '-')))))) return null;
     if (numeric) return 'num';
+    // a name written out, asked for by the topic (typeWord): the options become the list of known names
+    if (prob.typeWord && /^[a-z][a-z -]+$/i.test(A) && st.pool) return 'word';
     if (/^which\b|[.?!]\s+which\b|which (of|one|statement)|\bchoose\b|what does .* mean/i.test(prob.given)) return null;
     if (FRAC_RE.test(A)) return 'frac';
     if (LIST_RE.test(A)) return 'list';
@@ -214,6 +217,21 @@
         return { correct: true };
       };
     },
+    word(A, prob) {
+      const norm = (s) => tidy(s).toLowerCase().replace(/^(an?|the) /, '').replace(/[-‐]/g, ' ').replace(/[.!]$/, '').replace(/\s+/g, ' ').trim();
+      const dist = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+        for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+      const want = norm(A), names = [...new Set([A, ...((prob.steps[0].pool) || [])].map(norm))];
+      return (raw) => {
+        const t = norm(raw); if (t === '') return EMPTY;
+        if (!/^[a-z ]+$/.test(t)) return say('Type the name of the shape in letters, like kite.');
+        if (t === want) return { correct: true };
+        if (names.includes(t)) return say('Not that shape. Go back to its sides, its angles and its parallel lines, then try again.');
+        // a near miss of ANY shape name gets the same nudge, so the message never says which name is right
+        if (names.some((n) => dist(t, n) <= 2)) return say('Check the spelling of that shape name, then try again.');
+        return say('That is not the name of a quadrilateral from the lesson. Type a name like kite or rectangle.');
+      };
+    },
     expr(A) {
       const lead = (A.match(/^([A-Z]) = /) || [])[1], want = readExpr(A.replace(/^[A-Z] = /, ''));
       return (raw) => {
@@ -230,6 +248,7 @@
     },
   };
   function keysFor(kind, A) {
+    if (kind === 'word') return { keys: [], cols: 3 };
     if (kind === 'num') return { keys: [...DIGITS, '−', '0', '.'], cols: 3 };
     if (kind === 'frac') return { keys: [...DIGITS, '/', '0', SPACE], cols: 3 };
     if (kind === 'list' && /\./.test(A)) return { keys: ['7', '8', '9', COMMA, '4', '5', '6', '−', '1', '2', '3', '.', '0'], cols: 4 };
@@ -244,6 +263,7 @@
     // the cards and their decoys go: in this mode nothing on the screen may hold the answer
     const step = Object.assign({}, st, { mode: 'type', typed: kind, prompt: TYPE_PROMPT + TIPS[kind], check: CHECKS[kind](A, prob), keys: K.keys, keyCols: K.cols });
     delete step.pieces; delete step.distractors;
+    if (kind === 'word') step.names = (st.pool || []).slice();
     return Object.assign({}, prob, { steps: [step] });
   }
 
