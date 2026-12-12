@@ -1,4 +1,5 @@
-/* test-unaided.js — the "No steps — just the answer" level of every topic.
+/* test-unaided.js — the "Exam Practice: no steps, just the answer" level of every topic
+   (called "No steps — just the answer" until build 56).
 
    These levels remove the scaffolding: one question, one answer, no walk-through. That
    makes them easy to get subtly wrong in ways the other suites would not catch, because
@@ -29,7 +30,11 @@ const ok = () => { checks++; };
 const solo = [];
 for (const s of W.SUBJECTS) {
   const ls = s.levels.filter((l) => /-solo$/.test(l.id));
-  if (ls.length > 1) bad(`${s.id} has ${ls.length} no-steps levels — there should be exactly one`);
+  // One per topic, except Year 7 fractions, whose Exam Practice is four papers.
+  const want = s.id === 'y7frac' ? 4 : 1;
+  if (ls.length > want) bad(`${s.id} has ${ls.length} no-steps levels — there should be ${want}`);
+  if (s.id === 'y7frac' && ls.length !== 4) bad(`y7frac has ${ls.length} Exam Practice papers — there should be four`);
+  for (const l of ls) if (!/Exam Practice|Paper \d/.test(`${l.group || ''} ${l.name}`)) bad(`${l.id} is not labelled Exam Practice`);
   for (const l of ls) solo.push({ subject: s.id, level: l.id, year: s.year || 6 });
 }
 if (!solo.length) bad('no no-steps levels found at all');

@@ -648,8 +648,24 @@
     }
     return fallback ? T.unaidedFrom(fallback) : null;
   }
-  const SOLO = (id) => ({ id: `${id}-solo`, name: 'No steps — just the answer', badge: '🔥',
+  const SOLO = (id) => ({ id: `${id}-solo`, name: 'Exam Practice: no steps, just the answer', badge: '🔥',
     generate: () => soloProblem(id) });
+
+  // Year 7 fractions, Exam Practice: every guided level of the tile, as a source.
+  const Y7X_BASICS = [() => T.equivMissing(), () => T.cancelDown(), () => T.y7OrderFractions(), () => T.oddOneOut(),
+    () => T.mixedToImproper(), () => T.improperToMixed(), () => T.improperLowestTerms()];
+  const Y7X_ADDSUB = [() => T.sameDenTopHeavy(), () => T.sameDenMixed(), () => T.carryMixed(), () => T.borrowFromWhole(),
+    () => T.borrowMixedPair(Math.random() < 0.5), () => T.borrowOrNot(), () => T.mixedPlusFraction(), () => T.restFraction()];
+  const Y7X_MULDIV = [() => T.timesFraction(), () => T.multMixed(), () => T.divideFractions(), () => T.fracDecimal()];
+  function examPaper(sources) {
+    return function paper() {
+      for (let i = 0; i < 40; i++) {
+        const q = T.examFrom(sources[Math.floor(Math.random() * sources.length)]());
+        if (q) return q;
+      }
+      return T.unaided();
+    };
+  }
 
   const SUBJECTS = [
     { id: 'numeracy', year: 6, topic: 1, name: 'Numeracy', icon: '#️⃣', blurb: 'Times tables, adding and subtracting big numbers, multiplying, and short division.', levels: [
@@ -857,7 +873,13 @@
       { id: 'y7-times', group: '4 · Multiply, divide & decimals', name: 'Multiplying fractions', badge: '✖️', generate: () => T.timesFraction() },
       { id: 'y7-muldiv', group: '4 · Multiply, divide & decimals', name: 'Mixed numbers: × and ÷, reciprocals', badge: '➗', generate: () => (Math.random() < 0.5 ? T.multMixed() : T.divideFractions()) },
       { id: 'y7-dec', group: '4 · Multiply, divide & decimals', name: 'Fractions ↔ decimals', badge: '🔟', generate: () => T.fracDecimal() },
-      { id: 'y7-solo', group: '4 · Multiply, divide & decimals', name: 'No steps — just the answer', badge: '🔥', generate: () => T.unaided() },
+      // EXAM PRACTICE: four papers, every question bare (see examFrom in year7.js). The
+      // first three follow the groups above, so a weak area can be drilled on its own;
+      // the fourth mixes all sixteen levels, which is what an exam does.
+      { id: 'y7x-basics-solo', group: 'Exam Practice · no steps, just the answer', name: 'Paper 1: equivalent, lowest terms, ordering, mixed ↔ improper', badge: '📝', generate: examPaper(Y7X_BASICS) },
+      { id: 'y7x-addsub-solo', group: 'Exam Practice · no steps, just the answer', name: 'Paper 2: adding & subtracting', badge: '📝', generate: examPaper(Y7X_ADDSUB) },
+      { id: 'y7x-muldiv-solo', group: 'Exam Practice · no steps, just the answer', name: 'Paper 3: multiply, divide & decimals', badge: '📝', generate: examPaper(Y7X_MULDIV) },
+      { id: 'y7-solo', group: 'Exam Practice · no steps, just the answer', name: 'Paper 4: mixed paper, everything', badge: '🔥', generate: examPaper([...Y7X_BASICS, ...Y7X_ADDSUB, ...Y7X_MULDIV]) },
     ] },
     // Year 7 Topic 5 geometry (KS3), two tiles. Every question is cut into one-move steps:
     // which shape, which reason, equal or 180, then the number. See geometry7.js.
@@ -871,7 +893,7 @@
       { id: 'a7r-mixed', group: 'Revision · the lesson', name: 'Which rule? (class worksheet a–h)', badge: '🤔', generate: () => T.parOne() },
       { id: 'a7r-chain', group: 'Revision · the lesson', name: 'Two steps', badge: '🧗', generate: () => T.parChain() },
       { id: 'a7r-tri', group: 'Revision · the lesson', name: 'Triangles in parallel lines (worksheet k, l)', badge: '🔻', generate: () => T.parTriangle(['between', 'cut', 'bow']) },
-      { id: 'a7r-solo', group: 'Revision · the lesson', name: 'No steps — just the answer', badge: '🔥', generate: () => T.angSolo() },
+      { id: 'a7r-solo', group: 'Revision · the lesson', name: 'Exam Practice: no steps, just the answer', badge: '🔥', generate: () => T.angSolo() },
       { id: 'a7h-sheet1', group: 'Homework · Parallel Lines sheet', name: 'The real sheet: Q1–Q10', badge: '📝', generate: () => T.sheetB1() },
       { id: 'a7h-sheet2', group: 'Homework · Parallel Lines sheet', name: 'The real sheet: Q7–Q16', badge: '📝', generate: () => T.sheetB2gen() },
       { id: 'a7h-one', group: 'Homework · Parallel Lines sheet', name: 'Like Q1–Q3, Q5: one rule + reason', badge: '🎯', generate: () => T.parOne() },
@@ -886,7 +908,7 @@
       { id: 's7r-tree', group: 'Revision · the lesson', name: 'Name it, step by step', badge: '🌳', generate: () => T.shapeTree(true) },
       { id: 's7r-have', group: 'Revision · the lesson', name: 'Which shapes have this property?', badge: '✅', generate: () => T.shapeHave(true) },
       { id: 's7r-angles', group: 'Revision · the lesson', name: 'Angles in parallelograms, rhombuses, trapeziums, kites', badge: '🪁', generate: () => T.quadSpecial() },
-      { id: 's7r-solo', group: 'Revision · the lesson', name: 'No steps — just the answer', badge: '🔥', generate: () => T.shapeSolo() },
+      { id: 's7r-solo', group: 'Revision · the lesson', name: 'Exam Practice: no steps, just the answer', badge: '🔥', generate: () => T.shapeSolo() },
       { id: 's7h-sheet1', group: 'Homework · Quadrilaterals sheet', name: 'The real sheet: Q1–Q10', badge: '📝', generate: () => T.sheetA1() },
       { id: 's7h-sheet2', group: 'Homework · Quadrilaterals sheet', name: 'The real sheet: Q5–Q14', badge: '📝', generate: () => T.sheetA2() },
       { id: 's7h-name', group: 'Homework · Quadrilaterals sheet', name: 'Like Q1–Q6: name the shape', badge: '🏷️', generate: () => T.shapeTree(true) },

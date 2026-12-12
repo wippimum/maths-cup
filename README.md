@@ -63,7 +63,7 @@ the two below it"), and the **three-term** questions from the phone photos
 | **What fraction is left?** (CGP 5.4) | "½ walk, ⅕ catch the bus, the rest come by car" |
 | **Multiplying fractions** (CGP 5.5) | × a unit fraction is ÷, whole × fraction, "3/5 of 20", fraction × fraction |
 | **Fractions ↔ decimals** (CGP 5.6) | via 10, 100, 1000; terminating or recurring; decimal back to a fraction |
-| **No steps — just the answer** 🔥 | the same questions with the scaffolding removed |
+| **Exam Practice** 📝 (four papers) | every level above with the scaffolding removed: Paper 1 basics and mixed ↔ improper, Paper 2 adding and subtracting, Paper 3 multiply, divide and decimals, Paper 4 everything mixed |
 
 **Checked against the CGP book's Section 5 (Fractions)**, now readable from the family's Drive:
 the six bold rows above are the parts of the section the tile did not reach, added as 16 levels
@@ -77,7 +77,7 @@ divide. Borrowing keeps three rows of its own, because it is the lesson he is on
 
 Two dips in the step count are deliberate. *A whole take a fraction* is shorter than the
 carrying level before it but is the gateway to borrowing and belongs beside it, and
-*No steps* is one step because removing the scaffolding **is** the difficulty.
+*Exam Practice* is one step because removing the scaffolding **is** the difficulty.
 
 
 **The unguided level.** Every other level walks through the method — find the common
@@ -85,9 +85,15 @@ denominator, rewrite, carry, simplify. That is how the method is learnt, but it 
 how he is asked in class, where a question arrives on its own and the first move has to
 come out of his own head. A child can look fluent all the way down a guided ladder and
 still stall on a bare question, because choosing where to start was never his job.
-**No steps — just the answer** gives the question and asks only for the finished answer,
-built from cards rather than picked from a list, so there is nothing to recognise
-between. The full worked solution stays behind the **Hint** and **Why?** buttons: help
+**Exam Practice** (called *No steps — just the answer* until build 56) gives the question
+and asks only for the finished answer, built from cards rather than picked from a list, so
+there is nothing to recognise between. Until build 56 it was one level drawing on six
+adding-and-subtracting generators; it is now four papers drawing on all sixteen guided
+levels (19 question types), so equivalent fractions, ordering, multiplying, dividing and
+decimals are examined too. Ordering, the odd one out and decimal answers keep their
+options, because the answer there is a choice between things printed in the question. A
+built answer with the right value in the wrong form (`7/4` for `1 3/4`, `6/8` for `3/4`) is
+refused with "right value, not finished". The full worked solution stays behind the **Hint** and **Why?** buttons: help
 on request, not help by default.
 
 **Every level ends on "in its simplest form", and offers the unsimplified answer as a
@@ -248,9 +254,9 @@ on are the school's own topic numbers, shown on each tile.
 **Bold** entries are the ones built from the unit plans after an audit found the app had
 drifted from the course.
 
-### 🔥 "No steps — just the answer"
+### 🔥 "Exam Practice: no steps, just the answer"
 
-Every topic has one, at the end of its ladder. It draws a question from that topic's own
+Every topic has one, at the end of its ladder (Year 7 fractions has four papers). It draws a question from that topic's own
 levels and removes the scaffolding: the question is shown whole, and only the answer is
 asked for. The full worked solution stays behind **Hint** and **Why?** — help on request,
 not help by default.
